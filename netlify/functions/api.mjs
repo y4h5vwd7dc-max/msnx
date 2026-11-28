@@ -111,7 +111,7 @@ const tg = (method, body) =>
   fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }).then(r => r.json()).catch(e => ({ ok: false, error: e.message }));
-const send = (chat_id, text, reply_markup) => tg('sendMessage', { chat_id, text, parse_mode: 'HTML', reply_markup, link_preview_options: { is_disabled: true } });
+const send = (chat_id, text, reply_markup) => !chat_id ? Promise.resolve({ ok: false }) : tg('sendMessage', { chat_id, text, parse_mode: 'HTML', reply_markup, link_preview_options: { is_disabled: true } });
 // web_app через inline-кнопку или кнопку меню передаёт initData (кнопка обычной клавиатуры — нет)
 const appBtn = (text, hash = '', style = 'primary') => ({ text, web_app: { url: WEBAPP_URL + (hash ? '/#' + hash : '') }, style });
 const chatBtn = (id, l = 'ru') => appBtn(tr(l, 'b_chat'), `order=${id}`);
@@ -119,7 +119,7 @@ const chatKb = (id, l = 'ru') => ({ inline_keyboard: [[chatBtn(id, l)]] });
 const adminKb = o => ({ inline_keyboard: [
   [{ text: 'В работу', callback_data: `st:${o.id}:IN_PROGRESS`, style: 'primary' }, { text: 'Завершить', callback_data: `st:${o.id}:COMPLETED`, style: 'success' }],
   [{ text: 'Отклонить', callback_data: `st:${o.id}:REJECTED`, style: 'danger' }, chatBtn(o.id)],
-  [{ text: '✈️ Профиль клиента', url: o.username ? `https://t.me/${o.username}` : `tg://user?id=${o.user_id}` }],
+  ...(o.username || o.user_id ? [[{ text: '✈️ Профиль клиента', url: o.username ? `https://t.me/${o.username}` : `tg://user?id=${o.user_id}` }]] : []),
 ] });
 const clientMenu = l => ({ keyboard: [[{ text: tr(l, 'b_new') }, { text: tr(l, 'b_orders') }], [{ text: tr(l, 'b_lang') }, { text: tr(l, 'b_help') }]], resize_keyboard: true, is_persistent: true, input_field_placeholder: tr(l, 'kb_ph') });
 const staffMenu = { keyboard: [[{ text: '📋 Все заказы' }, { text: '📊 Статистика' }], [{ text: '❓ Помощь' }]], resize_keyboard: true, is_persistent: true, input_field_placeholder: 'Выберите действие' };
@@ -259,6 +259,7 @@ async function notifyMentions(s, actor, text, markup, where) { // @Имя в ч�
   for (const uid of ids) if (uid !== actor.uid) { await send(uid, `🔔 <b>${esc(actor.name)}</b> упомянул(а) вас ${esc(where)}:\n${esc(String(text).slice(0, 200))}`, markup); await pushNt(s, uid, { type: 'mention', text: `${actor.name} упомянул(а) вас ${where}` }); }
 }
 async function pushNt(s, uid, n) {
+  if (!uid) return; // заявка с сайта: у клиента нет Telegram-аккаунта
   const k = `nt:${uid}`, a = (await getJ(s, k)) || [];
   a.unshift({ id: crypto.randomBytes(4).toString('hex'), at: Date.now(), read: false, ...n });
   await putJ(s, k, a.slice(0, 40));
@@ -447,6 +448,18 @@ async function onMessage(s, m) {
   }
 
   if (cmd === '/start') {
+    if (!m.web_app_data && parts[1]?.startsWith('ord_')) { // привязка заявки с сайта к аккаунту клиента
+      const bk = `bind:${parts[1].slice(4)}`, bd = await getJ(s, bk);
+      if (bd && !bd.used && Date.now() - bd.at < 7 * 86400000) {
+        const o = await patchOrder(s, bd.order, x => { if (!x.user_id) { x.user_id = tu.id; x.username = x.username || tu.username || null; } });
+        if (o && o.user_id === tu.id) {
+          bd.used = true; await putJ(s, bk, bd);
+          for (const uid of writers(await getTeam(s))) await send(uid, `✅ Клиент по заказу #${o.id} подключился в Telegram, чат доступен в приложении.`, adminKb(o));
+          await send(id, tr(l, 'order_ok', { id: o.id }), chatKb(o.id, l));
+          return send(id, tr(l, 'menu_ready'), staff ? staffMenu : clientMenu(l));
+        }
+      }
+    }
     if (!m.web_app_data && parts[1]) u = await applyParam(s, u, parts[1]);
     await send(id, m.web_app_data ? tr(l, 'welcome_fix') : tr(l, 'welcome'), { inline_keyboard: [[appBtn(tr(l, 'b_open'))], ...(staff ? [] : [[appBtn(tr(l, 'b_new'), 'new', 'success'), appBtn(tr(l, 'b_orders'), 'orders')]])] });
     return send(id, tr(l, 'menu_ready'), staff ? staffMenu : clientMenu(l));
@@ -543,7 +556,7 @@ async function wheelUpdate(s, uid, fn) {
   }
   throw new Error('wheel_busy');
 }
-const grantSpin = (s, uid, n = 1) => wheelUpdate(s, uid, w => ({ w: { ...w, extra: Math.min(20, (w.extra || 0) + n) } }));
+const grantSpin = (s, uid, n = 1) => !uid ? null : wheelUpdate(s, uid, w => ({ w: { ...w, extra: Math.min(20, (w.extra || 0) + n) } }));
 function wheelView(w, cfg, now) {
   const cd = cfg.wheel_days * 86400000, can = !w.last || now - w.last >= cd, alive = !!w.last && now - w.last <= cd * 2, streak = alive ? w.streak : 0;
   return { on: !!cfg.wheel_on, prizes: WHEEL.map(wheelPub), can, next: can ? null : w.last + cd, extra: w.extra || 0, streak, cycle: streak % 4, gold: can && alive && streak % 4 === 3, days: cfg.wheel_days, valid: cfg.wheel_valid, spins: w.spins || 0, hist: (w.hist || []).slice(0, 6), now };
@@ -597,6 +610,19 @@ async function computeStats(s) {
   };
 }
 
+function verifyTgLogin(d) { // данные виджета «Войти через Telegram»: проверяем подпись токеном бота
+  try {
+    if (!d || !d.hash || !d.id || !d.auth_date) return null;
+    const { hash, ...rest } = d;
+    const check = Object.keys(rest).sort().map(k => `${k}=${rest[k]}`).join('\n');
+    const calc = crypto.createHmac('sha256', crypto.createHash('sha256').update(BOT_TOKEN).digest()).update(check).digest('hex');
+    const a = Buffer.from(calc), b = Buffer.from(String(hash));
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    if (Date.now() / 1000 - Number(d.auth_date) > 86400) return null;
+    return { id: Number(d.id), username: rest.username || null };
+  } catch { return null; }
+}
+
 /* ---------- API ---------- */
 const uidOf = new WeakMap();
 const handle = async (req) => {
@@ -604,6 +630,41 @@ const handle = async (req) => {
   const path = url.pathname.replace(/^\/api/, '').replace(/\/$/, '') || '/';
 
   if (path === '/webhook' && req.method === 'POST') return webhook(req);
+
+  /* ---------- Заявки с лендинга: сразу создают заказ (публичный эндпоинт) ---------- */
+  if (path === '/lead') {
+    const allow = String(process.env.SITE_ORIGIN || '*').split(',').map(x => x.trim()).filter(Boolean);
+    const origin = req.headers.get('origin') || '';
+    const cors = { 'Access-Control-Allow-Origin': allow.includes('*') ? '*' : (allow.includes(origin) ? origin : allow[0]), 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
+    const jr = (d, st = 200) => { const r = json(d, st); Object.entries(cors).forEach(([k, v]) => r.headers.set(k, v)); return r; };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'POST') return jr({ error: 'method' }, 405);
+    if (!allow.includes('*') && origin && !allow.includes(origin)) return jr({ error: 'forbidden' }, 403);
+    const b = await req.json().catch(() => ({}));
+    if (b.website) return jr({ ok: true }); // honeypot: бот заполнил скрытое поле
+    const name = clip(b.name, 80), contact = clip(b.contact, 80), niche = clip(b.niche, 80), message = clip(b.message, 1500), calc = clip(b.calc, 400), page = clip(b.page, 200);
+    if (!name || contact.length < 5) return jr({ error: 'invalid_fields' }, 400);
+    const s = store();
+    const ip = (req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || 'x').split(',')[0].trim();
+    const rk = 'rl:lead:' + crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16), rl = (await getJ(s, rk)) || { n: 0, t: Date.now() };
+    if (Date.now() - rl.t > 600000) { rl.n = 0; rl.t = Date.now(); }
+    if (++rl.n > 5) return jr({ error: 'rate_limit' }, 429);
+    await putJ(s, rk, rl);
+    const handleM = contact.match(/^(?:@|(?:https?:\/\/)?t\.me\/)([A-Za-z0-9_]{4,32})$/i);
+    const isPhone = /^\+?[\d\s()\-]{6,20}$/.test(contact);
+    const description = [message, calc && `🧮 ${calc}`, page && `🌐 ${page}`].filter(Boolean).join('\n\n') || 'Заявка с сайта (без описания)';
+    const tgu = verifyTgLogin(b.tg); // вошёл через Telegram — заказ сразу принадлежит его аккаунту
+    const o = await createOrder(s, { user_id: tgu ? tgu.id : null, username: tgu ? tgu.username : (handleM ? handleM[1] : null), name, phone: contact, service_type: niche || 'Заявка с сайта', description, contact: { via: isPhone ? 'phone' : 'telegram', time: 'any' }, source: 'site',
+      ref_by: null, status: 'NEW', priority: 'normal', tags: [], assignee: null, promo: null, created_at: Date.now() });
+    let bind = null, bn = null;
+    if (!tgu) { bind = crypto.randomBytes(6).toString('hex'); await putJ(s, `bind:${bind}`, { order: o.id, at: Date.now() }); bn = await botName(s); }
+    const link = bind && bn ? `\n\n🔗 Ссылка для клиента (чат в приложении, 7 дней):\nhttps://t.me/${bn}?start=ord_${bind}` : '';
+    const txt = `🔔 <b>Новый заказ #${o.id}</b> · 🌐 с сайта${tgu ? ' · вход через Telegram' : ''}\n\n👤 ${esc(name)}\n📞 ${esc(contact)}${o.username ? `\n✈️ @${esc(o.username)}` : ''}\n💼 ${esc(o.service_type)}\n\n📝 ${esc(description)}${link}`;
+    const team = await getTeam(s);
+    for (const uid of writers(team)) { await send(uid, txt, adminKb(o)); await pushNt(s, uid, { type: 'order', order: o.id, text: `Новый заказ #${o.id} · ${name} (сайт)` }); }
+    if (tgu) { const l = (await getUser(s, tgu.id))?.lang || 'ru'; await send(tgu.id, tr(l, 'order_ok', { id: o.id }), chatKb(o.id, l)); }
+    return jr({ ok: true, id: o.id, bind, bot: bn });
+  }
 
   if (path === '/setup') { // разово после деплоя: /api/setup?key=<WEBHOOK_SECRET>
     const plain = (o, st = 200) => new Response(JSON.stringify(o, null, 1), { status: st, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

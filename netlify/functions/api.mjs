@@ -614,6 +614,7 @@ async function onMessage(s, m) {
         const o = await patchOrder(s, bd.order, x => { if (!x.user_id) { x.user_id = tu.id; x.username = x.username || tu.username || null; } });
         if (o && o.user_id === tu.id) {
           bd.used = true; await putJ(s, bk, bd);
+          if (o.news_consent) await touchUser(s, tu, { sub: true });
           for (const uid of writers(await getTeam(s))) { const wl = await ulang(s, uid); await send(uid, ts(wl, 'bound', { id: o.id }), adminKb(o, wl), { blocks: [rp(ts(wl, 'bound', { id: o.id })), ...orderBlocks(o, wl)] }); }
           await send(id, tr(l, 'order_ok', { id: o.id }), chatKb(o.id, l), { blocks: okBlocks(o, l), nokb: true });
           return send(id, tr(l, 'menu_ready'), staff ? staffMenu(l) : clientMenu(l));
@@ -786,7 +787,7 @@ function verifyTgLogin(d) { // данные виджета «Войти чере
     const calc = crypto.createHmac('sha256', crypto.createHash('sha256').update(BOT_TOKEN).digest()).update(check).digest('hex');
     if (!safeEq(calc, hash)) return null;
     if (Date.now() / 1000 - Number(d.auth_date) > 86400) return null;
-    return { id: Number(d.id), username: rest.username || null };
+    return { id: Number(d.id), username: rest.username || null, first_name: rest.first_name || '', last_name: rest.last_name || '' };
   } catch { return null; }
 }
 
@@ -799,14 +800,29 @@ const handle = async (req) => {
   if (path === '/webhook' && req.method === 'POST') return webhook(req);
 
   /* ---------- Заявки с лендинга: сразу создают заказ (публичный эндпоинт) ---------- */
-  if (path === '/lead') {
+  if (path === '/lead' || path === '/lead/upload') {
     const allow = String(process.env.SITE_ORIGIN || '*').split(',').map(x => x.trim()).filter(Boolean);
     const origin = req.headers.get('origin') || '';
-    const cors = { 'Access-Control-Allow-Origin': allow.includes('*') ? '*' : (allow.includes(origin) ? origin : allow[0]), 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
+    const cors = { 'Access-Control-Allow-Origin': allow.includes('*') ? '*' : (allow.includes(origin) ? origin : allow[0]), 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-File-Name, X-File-Type', 'Vary': 'Origin' };
     const jr = (d, st = 200) => { const r = json(d, st); Object.entries(cors).forEach(([k, v]) => r.headers.set(k, v)); return r; };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return jr({ error: 'method' }, 405);
     if (!allow.includes('*') && origin && !allow.includes(origin)) return jr({ error: 'forbidden' }, 403);
+    if (path === '/lead/upload') { // шаг 2: файлы к только что созданной заявке (до 3 шт., до 5 МБ)
+      const s = store(), oid = Number(url.searchParams.get('o')), k = url.searchParams.get('k') || '';
+      if (!oid || !/^[0-9a-f]{24}$/.test(k)) return jr({ error: 'bad' }, 400);
+      const up = await getJ(s, `upl:${k}`);
+      if (!up || up.order !== oid || up.n >= Math.min(3, up.max || 3) || Date.now() - up.at > 900000) return jr({ error: 'forbidden' }, 403);
+      if (Number(req.headers.get('content-length')) > MAX_FILE + 2048) return jr({ error: 'size' }, 413);
+      const buf = await req.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > MAX_FILE) return jr({ error: 'size' }, 413);
+      const o = await getOrder(s, oid); if (!o) return jr({ error: 'not_found' }, 404);
+      up.n++; await putJ(s, `upl:${k}`, up);
+      const dec = h => { try { return decodeURIComponent(req.headers.get(h) || ''); } catch { return ''; } };
+      const fname = clip(dec('x-file-name') || 'file', 100).replace(/[\r\n"]/g, ''), ftype = clip(req.headers.get('x-file-type'), 100).toLowerCase() || 'application/octet-stream';
+      await attach(s, o, { uid: o.user_id || 0, name: o.name, staff: false }, buf, ftype, fname, '', { silent: true });
+      return jr({ ok: true });
+    }
     const b = await req.json().catch(() => ({}));
     if (b.website) return jr({ ok: true }); // honeypot: бот заполнил скрытое поле
     const name = clip(b.name, 80), contact = clip(b.contact, 80), niche = clip(b.niche, 80), message = clip(b.message, 1500), calc = clip(b.calc, 400), page = clip(b.page, 200);
@@ -819,20 +835,25 @@ const handle = async (req) => {
     await putJ(s, rk, rl);
     const handleM = contact.match(/^(?:@|(?:https?:\/\/)?t\.me\/)([A-Za-z0-9_]{4,32})$/i);
     const isPhone = /^\+?[\d\s()\-]{6,20}$/.test(contact);
-    const description = [message, calc && `🧮 ${calc}`].filter(Boolean).join('\n\n') || '—'; // адрес страницы сайта в «Задачу» не пишем
+    const LEAD_SVC = ['Telegram Mini App', 'Чат-бот', 'Сайт под ключ', 'CRM', 'Автоматизация процессов', 'Другое'];
+    const service = LEAD_SVC.includes(clip(b.service, 80)) ? clip(b.service, 80) : '', sub = b.sub === true, nfiles = Math.min(3, Math.max(0, Math.floor(Number(b.files) || 0)));
+    const description = [message, service && niche && `🏷 ${niche}`, calc && `🧮 ${calc}`].filter(Boolean).join('\n\n') || '—'; // адрес страницы сайта в «Задачу» не пишем
     const tgu = verifyTgLogin(b.tg); // вошёл через Telegram — заказ сразу принадлежит его аккаунту
-    const o = await createOrder(s, { user_id: tgu ? tgu.id : null, username: tgu ? tgu.username : (handleM ? handleM[1] : null), name, phone: contact, service_type: niche || 'Заявка с сайта', description, contact: { via: isPhone ? 'phone' : 'telegram', time: 'any' }, source: 'site',
+    const o = await createOrder(s, { user_id: tgu ? tgu.id : null, username: tgu ? tgu.username : (handleM ? handleM[1] : null), name, phone: contact, service_type: service || niche || 'Заявка с сайта', description, contact: { via: isPhone ? 'phone' : 'telegram', time: 'any' }, source: 'site', news_consent: sub,
       ref_by: null, status: 'NEW', priority: 'normal', tags: [], assignee: null, promo: null, created_at: Date.now() });
+    if (tgu && sub) await touchUser(s, { id: tgu.id, first_name: tgu.first_name || name, last_name: tgu.last_name, username: tgu.username }, { sub: true }); // согласие на рассылку сохраняем в профиле
+    let up = null;
+    if (nfiles) { up = crypto.randomBytes(12).toString('hex'); await putJ(s, `upl:${up}`, { order: o.id, n: 0, max: nfiles, at: Date.now() }); }
     let bind = null, bn = null;
     if (!tgu) { bind = crypto.randomBytes(6).toString('hex'); await putJ(s, `bind:${bind}`, { order: o.id, at: Date.now() }); bn = await botName(s); }
     const team = await getTeam(s);
     for (const uid of writers(team)) {
       const wl = await ulang(s, uid), link = bind && bn ? `\n\n${ts(wl, 'o_link')}\nhttps://t.me/${bn}?start=ord_${bind}` : '';
-      const txt = `${ts(wl, 'o_new', { id: o.id })}${ts(wl, 'o_site')}${tgu ? ts(wl, 'o_tg') : ''}\n\n👤 ${esc(name)}\n📞 ${esc(contact)}${o.username ? `\n✈️ @${esc(o.username)}` : ''}\n💼 ${esc(o.service_type === 'Заявка с сайта' ? { ru: 'Заявка с сайта', en: 'Website request', hy: 'Հայտ կայքից' }[wl] : o.service_type)}\n\n📝 ${esc(description)}${link}`;
+      const txt = `${ts(wl, 'o_new', { id: o.id })}${ts(wl, 'o_site')}${tgu ? ts(wl, 'o_tg') : ''}\n\n👤 ${esc(name)}\n📞 ${esc(contact)}${o.username ? `\n✈️ @${esc(o.username)}` : ''}\n💼 ${esc(o.service_type === 'Заявка с сайта' ? { ru: 'Заявка с сайта', en: 'Website request', hy: 'Հայտ կայքից' }[wl] : o.service_type)}\n\n📝 ${esc(description)}${sub ? `\n\n${{ ru: '📩 Рассылка: согласен', en: '📩 Newsletter: agreed', hy: '📩 Ուղարկումներ՝ համաձայն է' }[wl] || ''}` : ''}${nfiles ? `\n${{ ru: `📎 Файлов: ${nfiles} (появятся в чате заказа)`, en: `📎 Files: ${nfiles} (will appear in the order chat)`, hy: `📎 Ֆայլեր՝ ${nfiles} (կհայտնվեն պատվերի չաթում)` }[wl] || ''}` : ''}${link}`;
       await send(uid, txt, adminKb(o, wl), { blocks: orderBlocks(o, wl, { link: bind && bn ? `https://t.me/${bn}?start=ord_${bind}` : '' }) }); await pushNt(s, uid, { type: 'order', order: o.id, text: ts(wl, 'nt_order_site', { id: o.id, n: name }) });
     }
     if (tgu) { const l = (await getUser(s, tgu.id))?.lang || 'ru'; await send(tgu.id, tr(l, 'order_ok', { id: o.id }), chatKb(o.id, l), { blocks: okBlocks(o, l), nokb: true }); }
-    return jr({ ok: true, id: o.id, bind, bot: bn });
+    return jr({ ok: true, id: o.id, bind, bot: bn, up });
   }
 
   if (path === '/setup') { // разово после деплоя: /api/setup?key=<WEBHOOK_SECRET>

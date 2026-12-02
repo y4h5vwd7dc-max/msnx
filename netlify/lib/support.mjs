@@ -12,6 +12,8 @@
 //   sp:sid:<sid>          активный тикет сайта       sp:cur:<opId>       «режим ответа» оператора в боте
 //   sp:tm:<chat>:<mid>    сообщение бота -> тикет    sp:cid:<tid>:<cid>  дедупликация повторов
 //   sp:rl:<key>           анти-спам                  sp:seen:<tid>       последняя активность клиента в Mini App
+//   sp:cl:<uid>    индекс обращений клиента Telegram {e:[{id,n,c,at}],bf} — основа «Мои обращения»
+//   sp:read:<tid>  метка, до которой клиент Mini App прочитал диалог (его подтверждает открытый чат: POST /support/read)
 import crypto from 'node:crypto';
 import { casUpdate } from './store.mjs';
 
@@ -26,8 +28,8 @@ const LANGS = ['ru', 'en', 'hy'];
 const T = {
   ru: {
     // клиент
-    call_ok: '✅ <b>Оператор вызван.</b>\n\nПишите сообщения прямо сюда — они сразу уйдут оператору, ответ придёт в этот же чат.\nЗавершить диалог: /endchat',
-    have_open: 'Диалог с оператором уже открыт — просто пишите сюда. Завершить: /endchat',
+    call_ok: '✅ <b>Оператор вызван.</b>\nОбращение: <b>#T{num}</b>\n\nПишите сообщения прямо сюда — они сразу уйдут оператору, ответ придёт в этот же чат.\nЗавершить диалог: /endchat',
+    have_open: 'Диалог с оператором уже открыт (#T{num}) — просто пишите сюда. Завершить: /endchat',
     no_open: 'Открытого диалога нет. Вызвать оператора: /operator',
     connected: 'Подключен оператор: {n}',
     switched: 'Оператор переключён: {n}',
@@ -52,8 +54,13 @@ const T = {
     st_rating: 'Ожидает оценки клиента', st_closed: 'Закрыт',
     handoff: '↪ Передача: {a} → {b}', note: 'Заметка',
     tr_bot: 'Переписка с ботом',
-    b_take: '✋ Взять в работу', b_takeover: '⚡ Перехватить', b_tr: '↪ Передать оператору', b_app: '📱 Открыть в Mini App',
-    b_close: '✖ Закрыть', b_wr: '✍️ Отвечать здесь', b_yes: '✅ Да, закрыть', b_no: '← Отмена', b_back: '← Назад',
+    b_take: 'Взять в работу', b_takeover: 'Перехватить', b_tr: 'Передать', b_app: '💬 Открыть чат', b_prof: '👤 Профиль клиента',
+    b_close: 'Закрыть', b_wr: '✍️ Отвечать здесь', b_yes: 'Да, закрыть', b_no: 'Отмена', b_back: 'Назад',
+    k_status: 'Статус', k_client: 'Клиент', k_page: 'Страница', k_hand: 'Передача', k_rate: 'Оценка', k_ticket: 'Диалог', k_wait: 'Ждёт', min: 'мин',
+    k_msg: '💬 Сообщение клиента', k_tr: '🤖 Переписка с ботом',
+    sla_h: '⏰ Клиент ждёт оператора', sla_rh: '⏰ Клиент ждёт ответа', rated_h: '⭐ Оценка клиента', rated_skip_h: '⏭ Клиент пропустил оценку',
+    st_h: '🎧 Служба поддержки', st_w: 'Ждут оператора', st_a: 'В работе', st_m: 'Мои диалоги',
+    call_h: '✅ Оператор вызван · #T{num}', call_p: 'Пишите сообщения прямо сюда — они сразу уйдут оператору, ответ придёт в этот же чат.', call_hint: 'Завершить диалог: /endchat',
     cb_taken: 'Уже подключён: {n}', cb_ok_take: 'Вы подключены к диалогу', cb_closed: 'Диалог уже закрыт', cb_denied: 'Нет доступа',
     cb_nf: 'Обращение не найдено', cb_tr_ok: 'Передано: {n}', cb_same: 'Диалог уже у этого оператора', cb_cl_ok: 'Диалог закрыт', cb_wr: 'Режим ответа включён',
     cb_pick: 'Выберите оператора', cb_noops: 'Нет других операторов',
@@ -68,10 +75,11 @@ const T = {
     sla: '⏰ Клиент ждёт оператора уже {m} мин · #T{num}',
     sla_reply: '⏰ Клиент ждёт ответа уже {m} мин · #T{num}',
     wr_hint: 'Ответьте на это сообщение (reply) или включите «Отвечать здесь», чтобы писать клиенту из бота.',
+    mt_h: '🧾 Мои обращения', mt_total: 'Всего обращений', mt_none: 'У вас пока нет обращений. Вызвать оператора: /operator', mt_open: '📱 Открыть все обращения', mt_more: 'и ещё {n} — в приложении',
   },
   en: {
-    call_ok: '✅ <b>Operator requested.</b>\n\nWrite your messages right here — they go straight to the operator and the reply arrives in this chat.\nEnd the chat: /endchat',
-    have_open: 'A chat with an operator is already open — just write here. End it: /endchat',
+    call_ok: '✅ <b>Operator requested.</b>\nTicket: <b>#T{num}</b>\n\nWrite your messages right here — they go straight to the operator and the reply arrives in this chat.\nEnd the chat: /endchat',
+    have_open: 'A chat with an operator is already open (#T{num}) — just write here. End it: /endchat',
     no_open: 'No open chat. Call an operator: /operator',
     connected: 'Operator connected: {n}',
     switched: 'Operator switched: {n}',
@@ -95,8 +103,13 @@ const T = {
     st_rating: 'Waiting for client rating', st_closed: 'Closed',
     handoff: '↪ Handoff: {a} → {b}', note: 'Note',
     tr_bot: 'Chat with the bot',
-    b_take: '✋ Take', b_takeover: '⚡ Take over', b_tr: '↪ Hand over', b_app: '📱 Open in Mini App',
-    b_close: '✖ Close', b_wr: '✍️ Reply here', b_yes: '✅ Yes, close', b_no: '← Cancel', b_back: '← Back',
+    b_take: 'Take', b_takeover: 'Take over', b_tr: 'Hand over', b_app: '💬 Open chat', b_prof: '👤 Client profile',
+    b_close: 'Close', b_wr: '✍️ Reply here', b_yes: 'Yes, close', b_no: 'Cancel', b_back: 'Back',
+    k_status: 'Status', k_client: 'Client', k_page: 'Page', k_hand: 'Handoff', k_rate: 'Rating', k_ticket: 'Chat', k_wait: 'Waiting', min: 'min',
+    k_msg: '💬 Client message', k_tr: '🤖 Chat with the bot',
+    sla_h: '⏰ A client is waiting for an operator', sla_rh: '⏰ A client is waiting for a reply', rated_h: '⭐ Client rating', rated_skip_h: '⏭ Client skipped the rating',
+    st_h: '🎧 Support desk', st_w: 'Waiting for an operator', st_a: 'In progress', st_m: 'My chats',
+    call_h: '✅ Operator requested · #T{num}', call_p: 'Write your messages right here — they go straight to the operator and the reply arrives in this chat.', call_hint: 'End the chat: /endchat',
     cb_taken: 'Already connected: {n}', cb_ok_take: 'You are connected', cb_closed: 'Already closed', cb_denied: 'No access',
     cb_nf: 'Ticket not found', cb_tr_ok: 'Handed to: {n}', cb_same: 'Already with this operator', cb_cl_ok: 'Chat closed', cb_wr: 'Reply mode on',
     cb_pick: 'Pick an operator', cb_noops: 'No other operators',
@@ -111,10 +124,11 @@ const T = {
     sla: '⏰ A client has been waiting for an operator for {m} min · #T{num}',
     sla_reply: '⏰ A client has been waiting for a reply for {m} min · #T{num}',
     wr_hint: 'Reply to this message or enable “Reply here” to write to the client from the bot.',
+    mt_h: '🧾 My requests', mt_total: 'Total requests', mt_none: 'You have no requests yet. Call an operator: /operator', mt_open: '📱 Open all requests', mt_more: '+{n} more — in the app',
   },
   hy: {
-    call_ok: '✅ <b>Օպերատորն կանչված է։</b>\n\nԳրեք հաղորդագրությունները անմիջապես այստեղ․ դրանք կուղարկվեն օպերատորին, պատասխանը կգա այս չատում։\nԱվարտել զրույցը՝ /endchat',
-    have_open: 'Օպերատորի հետ զրույցն արդեն բաց է․ պարզապես գրեք այստեղ։ Ավարտել՝ /endchat',
+    call_ok: '✅ <b>Օպերատորն կանչված է։</b>\nՀայտ՝ <b>#T{num}</b>\n\nԳրեք հաղորդագրությունները անմիջապես այստեղ․ դրանք կուղարկվեն օպերատորին, պատասխանը կգա այս չատում։\nԱվարտել զրույցը՝ /endchat',
+    have_open: 'Օպերատորի հետ զրույցն արդեն բաց է (#T{num})․ պարզապես գրեք այստեղ։ Ավարտել՝ /endchat',
     no_open: 'Բաց զրույց չկա։ Կանչել օպերատոր՝ /operator',
     connected: 'Միացել է օպերատոր՝ {n}',
     switched: 'Օպերատորը փոխվել է՝ {n}',
@@ -128,8 +142,10 @@ const T = {
     end_btn: '✖ Ավարտել զրույցը',
     skip: 'Բաց թողնել',
     staff_self: 'Դուք օպերատոր եք։ Հաճախորդների զրույցները «Աջակցության ծառայություն» բաժնում են։',
+    mt_h: '🧾 Իմ դիմումները', mt_total: 'Ընդամենը դիմումներ', mt_none: 'Դուք դեռ դիմումներ չունեք։ Կանչել օպերատոր՝ /operator', mt_open: '📱 Բացել բոլոր դիմումները', mt_more: 'և ևս {n}՝ հավելվածում',
   },
 };
+for (const l of Object.keys(T)) for (const k of ['b_take', 'b_takeover', 'b_tr', 'b_close', 'b_yes', 'b_no', 'b_back']) if (T[l][k]) T[l][k] = T[l][k].replace(/^[^\p{L}\p{N}]+/u, ''); // кнопки карточки — без эмодзи-префиксов, как у карточки заказа
 const tx = (l, k, v = {}) => String((T[l]?.[k] ?? T.ru[k] ?? k)).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
 
 /* ---------- готовые ответы оператора ({name} -> ", Имя клиента", {op} -> имя оператора) ---------- */
@@ -159,17 +175,22 @@ const K = {
   t: (id) => `sp:t:${id}`, m: (tid, id) => `sp:m:${tid}:${pad16(id)}`, mp: (tid) => `sp:m:${tid}:`,
   v: (tid) => `sp:v:${tid}`, gv: 'sp:gv', open: 'sp:open', seq: 'sp:seq',
   uc: (uid) => `sp:uc:${uid}`, sid: (sid) => `sp:sid:${sid}`, cur: (uid) => `sp:cur:${uid}`,
-  tm: (chat, mid) => `sp:tm:${chat}:${mid}`, cid: (tid, cid) => `sp:cid:${tid}:${cid}`, rl: (k) => `sp:rl:${k}`, seen: (tid) => `sp:seen:${tid}`,
+  tm: (chat, mid) => `sp:tm:${chat}:${mid}`, cid: (tid, cid) => `sp:cid:${tid}:${cid}`, rl: (k) => `sp:rl:${k}`, seen: (tid) => `sp:seen:${tid}`, read: (tid) => `sp:read:${tid}`,
+  cl: (uid) => `sp:cl:${uid}`,
 };
 
 export function createSupport(D) {
   const { tg, send, store, getTeam, ADMIN_ID, WEBAPP_URL, getJ, putJ, esc, safeEq, getUser, ulang } = D;
+  // Rich-помощники приходят из api.mjs; без них (юнит-тесты) модуль работает на обычном тексте
+  const { inl = (x) => x, rb = (x) => ({ type: 'bold', text: x }), ri = (x) => ({ type: 'italic', text: x }), rp = (x) => ({ type: 'paragraph', text: x }) } = D.rich || {};
+  const editMsg = D.editMsg || ((chat_id, message_id, text, reply_markup) => tg('editMessageText', { chat_id, message_id, parse_mode: 'HTML', text, reply_markup, link_preview_options: { is_disabled: true } }));
   const ENV = (k) => process.env[k] || '';
   const SLA_MIN = Number(ENV('SUPPORT_SLA_MIN')) || 5;
 
   const J = (data, status = 200, extra = {}) =>
     new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
-  const plain = (chat, text, kb) => send(chat, text, kb, { plain: true });
+  // say: обычный текст -> Rich Message (заголовок/абзацы автоматически); blocks — готовая вёрстка. При отказе Telegram бот сам отправит прежний текст.
+  const say = (chat, text, kb, blocks) => send(chat, text, kb, blocks ? { blocks } : {});
 
   /* ===================== операторы и роли ===================== */
   // Роли на сервере по Telegram ID: founder = ADMIN_ID, operator = менеджеры команды (team, управляется основателем в Mini App → «Команда»), остальные = client.
@@ -218,6 +239,37 @@ export function createSupport(D) {
   const nextNum = (s) => casUpdate(s, K.seq, (cur) => { const n = (cur?.n || 1000) + 1; return { write: { n }, result: n }; });
   const getT = (s, tid) => (cleanTid(tid) ? getJ(s, K.t(tid)) : null);
 
+  /* ---- «Мои обращения»: индекс обращений клиента Telegram (sp:cl:<uid>) ----
+     Запись: {e:[{id,n,c,at}], bf}. e — обращения от старых к новым (n — номер, c — 1 если закрыто, at — время создания),
+     bf — метка, что история собрана из уже существующих тикетов (разовый обратный просмотр при первом обращении к индексу).
+     Пока bf нет, create/close ничего не пишут: при сборке история берётся прямо из тикетов и уже содержит актуальный статус. */
+  async function clIndex(s, uid) {
+    const cur = await getJ(s, K.cl(uid));
+    if (cur?.bf) return cur;
+    const found = [], { blobs } = await s.list({ prefix: 'sp:t:' });
+    const keys = blobs.map((b) => b.key).sort().reverse().slice(0, 1500); // ключи тикетов сортируются по времени создания
+    for (let i = 0; i < keys.length; i += 40) {
+      for (const t of await Promise.all(keys.slice(i, i + 40).map((k) => getJ(s, k)))) {
+        if (t && Number(t.client?.uid) === Number(uid)) found.push({ id: t.id, n: t.num, c: t.status === 'closed' ? 1 : 0, at: t.created_at });
+      }
+    }
+    return casUpdate(s, K.cl(uid), (c) => {
+      const m = new Map();
+      for (const x of [...found, ...(c?.e || [])]) m.set(x.id, { ...m.get(x.id), ...x });
+      const out = { e: [...m.values()].sort((a, b) => a.at - b.at).slice(-300), bf: Date.now() };
+      return { write: out, result: out };
+    });
+  }
+  const clAdd = (s, t) => (t.client?.uid ? casUpdate(s, K.cl(t.client.uid), (cur) => {
+    if (!cur?.bf) return {};
+    const e = (cur.e || []).filter((x) => x.id !== t.id); e.push({ id: t.id, n: t.num, c: 0, at: t.created_at });
+    return { write: { ...cur, e: e.slice(-300) } };
+  }).catch((e) => console.error('cl add', e?.message || e)) : null);
+  const clMark = (s, uid, tid, closed) => (uid ? casUpdate(s, K.cl(uid), (cur) => {
+    if (!cur?.bf || !(cur.e || []).some((x) => x.id === tid && !!x.c !== !!closed)) return {};
+    return { write: { ...cur, e: cur.e.map((x) => (x.id === tid ? { ...x, c: closed ? 1 : 0 } : x)) } };
+  }).catch((e) => console.error('cl mark', e?.message || e)) : null);
+
   // Атомарное изменение тикета: fn(копия) -> {error}|{noop}|{...extra} (любой другой объект = записать)
   async function mutate(s, tid, fn) {
     return casUpdate(s, K.t(tid), (cur) => {
@@ -248,6 +300,15 @@ export function createSupport(D) {
     return staff ? all : all.filter((m) => !m.internal);
   }
 
+  // Страница переписки для истории клиента: последние `limit` сообщений (без служебных заметок), more — есть ли более ранние
+  async function msgsPage(s, tid, limit = 100) {
+    const { blobs } = await s.list({ prefix: K.mp(tid) });
+    let keys = blobs.map((b) => b.key).sort();
+    const more = keys.length > limit; keys = keys.slice(-limit);
+    const all = (await Promise.all(keys.map((k) => getJ(s, k)))).filter((m) => m && !m.internal);
+    return { msgs: all, more };
+  }
+
   /* ===================== представление ===================== */
   const clientLang = (t) => (LANGS.includes(t.client?.lang) ? t.client.lang : 'ru');
   const statusText = (t, l) => {
@@ -262,10 +323,21 @@ export function createSupport(D) {
     page: t.page || '', assignee: t.assignee || null, handoff: t.handoff || null, last: t.last || null, awaiting: !!t.awaiting,
     transcript: t.transcript || [], created_at: t.created_at, updated_at: t.updated_at, claimed_at: t.claimed_at || null, rating: t.rating || null, rev: t.rev || 0,
   });
+  const unreadMark = (t) => (t.status === 'rating' ? (t.rating ? 0 : t.updated_at || 0) : t.last?.from === 'operator' ? t.last.at || 0 : 0); // 0 — клиенту нечего читать
   const pubClient = (t) => {
     const l = clientLang(t);
-    return { id: t.id, num: t.num, status: t.status, sub: t.sub || null, status_text: statusText({ ...t, rating: null }, l), operator: t.assignee?.name || null, created_at: t.created_at, rating: t.rating || null };
+    return { id: t.id, num: t.num, status: t.status, sub: t.sub || null, status_text: statusText({ ...t, rating: null }, l), operator: t.assignee?.name || null, created_at: t.created_at, rating: t.rating || null, unread_at: unreadMark(t) };
   };
+  // Обращение в списке «Мои обращения» и в просмотре истории: только то, что можно показывать клиенту
+  const titleOf = (t) => cleanLine(t.topic || [...(t.transcript || [])].reverse().find((x) => x[0] === 'me')?.[1] || '', 120);
+  const pubHist = (t, unread = false) => ({
+    id: t.id, num: t.num, channel: t.channel, status: t.status, open: OPEN.has(t.status), unread: !!unread,
+    status_text: statusText({ ...t, rating: null }, clientLang(t)), title: titleOf(t),
+    preview: t.last?.text ? { from: t.last.from === 'client' ? 'client' : 'operator', text: String(t.last.text).slice(0, 140) } : null,
+    operator: t.assignee?.name || null, created_at: t.created_at, updated_at: t.updated_at || t.created_at,
+    claimed_at: t.claimed_at || null, closed_at: t.closed_at || null,
+    rating: t.rating ? { value: t.rating.value ?? null, comment: t.rating.comment || '' } : null,
+  });
   const pubMsg = (m, staff, l) => ({
     id: m.id, from: m.from, kind: m.kind || null, text: m.text || '', op: m.op || null, ts: m.ts, cid: m.cid || null,
     ...(staff && m.internal ? { internal: true } : {}), ...(staff && m.opId ? { opId: m.opId } : {}),
@@ -281,13 +353,25 @@ export function createSupport(D) {
     if (t.client.uid) return `<a href="tg://user?id=${t.client.uid}">${n}</a>`;
     return `<b>${n}</b>`;
   };
+  /* ---- Rich-карточки (Bot API 10.3): заголовок, таблица, цитата и цветные кнопки прямо в сообщении ---- */
+  const H2 = (text) => ({ type: 'heading', text, size: 2 });
+  const kv = (rows) => ({ type: 'table', is_compact: true, cells: rows.filter((r) => r && r[1] !== undefined && r[1] !== null && r[1] !== '').map(([k, v]) => [{ text: rb(k), align: 'left', valign: 'top' }, { text: typeof v === 'number' ? String(v) : v, align: 'left', valign: 'top' }]) });
+  const md = (x) => esc(String(x)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); // бот-ассистент присылает **жирный** — показываем жирным, а не звёздочками
+  const quote = (lines) => ({ type: 'blockquote', blocks: lines.filter((x) => String(x).trim()).map((x) => rp(inl(md(x)))) });
+  const stars = (v) => '★'.repeat(v) + '☆'.repeat(5 - v) + ` ${v}/5`;
+  const ST_EM = { waiting: '🟡', active: '🔵', rating: '🟣', closed: '🟢' };
+  const CH_EM = { site: '🌐', bot: '🤖', app: '📱' };
+  const headOf = (t, l, head) => head || (t.status === 'waiting' ? tx(l, 'new_call') : t.status === 'active' ? tx(l, 'live') : tx(l, 'done'));
+  const isUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
+  const profileUrl = (t) => (t.client.username ? `https://t.me/${t.client.username}` : t.client.uid ? `tg://user?id=${t.client.uid}` : null);
+
+  // Запасной текстовый вариант (если Telegram не примет rich-сообщение)
   function cardText(t, l, head) {
-    const h = head || (t.status === 'waiting' ? tx(l, 'new_call') : t.status === 'active' ? tx(l, 'live') : tx(l, 'done'));
-    const lines = [`${h} · #T${t.num}`, `👤 ${clientLink(t)}`, `🔗 ${tx(l, 'chan')}: ${tx(l, 'chan_' + t.channel)} · 🌐 ${String(t.client.lang || 'ru').toUpperCase()}`];
+    const lines = [`${headOf(t, l, head)} · #T${t.num}`, `👤 ${clientLink(t)}`, `🔗 ${tx(l, 'chan')}: ${tx(l, 'chan_' + t.channel)} · 🌐 ${String(t.client.lang || 'ru').toUpperCase()}`];
     if (t.page) lines.push(`📄 ${esc(t.page.slice(0, 120))}`);
     const sn = snippet(t);
-    if (sn) lines.push('', `💬 «${esc(sn.slice(0, 500))}»`);
-    else if (t.transcript?.length) lines.push('', `<b>${tx(l, 'tr_bot')}:</b>`, ...t.transcript.slice(-4).map((x) => `${x[0] === 'me' ? '👤' : '🤖'} ${esc(String(x[1]).slice(0, 200))}`));
+    if (sn) lines.push('', `💬 «${md(sn.slice(0, 500))}»`);
+    else if (t.transcript?.length) lines.push('', `<b>${tx(l, 'tr_bot')}:</b>`, ...t.transcript.slice(-4).map((x) => `${x[0] === 'me' ? '👤' : '🤖'} ${md(String(x[1]).slice(0, 200))}`));
     lines.push('', `📌 <b>${esc(statusText(t, l))}</b>`);
     if (t.handoff && t.status === 'active') {
       lines.push(esc(tx(l, 'handoff', { a: t.handoff.from || '—', b: t.assignee?.name || '—' })));
@@ -295,23 +379,44 @@ export function createSupport(D) {
     }
     return lines.join('\n').slice(0, 3900);
   }
+  // Основной вариант: заголовок · канал · таблица · цитата переписки · кнопки (добавляет send/editMsg из inline-клавиатуры)
+  function cardBlocks(t, l, head) {
+    const h = String(headOf(t, l, head)).replace(/<[^>]*>/g, ''), un = t.client.username, page = t.page ? String(t.page).slice(0, 120) : '';
+    const out = [H2(`${h} · #T${t.num}`), rp(ri(`${CH_EM[t.channel] || '🔗'} ${tx(l, 'chan_' + t.channel)} · ${String(t.client.lang || 'ru').toUpperCase()}`))];
+    out.push(kv([
+      [tx(l, 'k_status'), `${ST_EM[t.status] || '⚪'} ${statusText(t, l)}`],
+      [tx(l, 'k_client'), un ? [t.client.name || '—', ' · ', { type: 'url', url: `https://t.me/${un}`, text: `@${un}` }] : (t.client.name || '—')],
+      [tx(l, 'k_page'), !page ? '' : isUrl(page) ? { type: 'url', url: page, text: page.replace(/^https?:\/\//, '').slice(0, 60) } : page],
+      t.handoff && t.status === 'active' ? [tx(l, 'k_hand'), `${t.handoff.from || '—'} → ${t.assignee?.name || '—'}`] : null,
+      t.rating?.value ? [tx(l, 'k_rate'), stars(t.rating.value)] : null,
+    ]));
+    const sn = snippet(t);
+    if (sn) out.push(rp(rb(tx(l, 'k_msg'))), quote([sn.slice(0, 500)]));
+    else if (t.transcript?.length) out.push(rp(rb(tx(l, 'k_tr'))), quote(t.transcript.slice(-4).map((x) => `${x[0] === 'me' ? '👤' : '🤖'} ${String(x[1]).slice(0, 200)}`)));
+    if (t.handoff?.note && t.status === 'active') out.push(rp(ri(`📝 ${tx(l, 'note')}: ${t.handoff.note.slice(0, 300)}`)));
+    return out;
+  }
   const appUrl = (tid) => `${WEBAPP_URL}/#support=${tid}`;
   function kbFor(t, l, op) {
-    const app = { text: tx(l, 'b_app'), web_app: { url: appUrl(t.id) } };
-    if (t.status === 'closed' || t.status === 'rating') return { inline_keyboard: [[app]] };
-    const mine = t.assignee?.id === op.id, founder = op.role === 'founder', rows = [];
+    const app = { text: tx(l, 'b_app'), web_app: { url: appUrl(t.id) }, style: 'primary' };
+    const prof = profileUrl(t), profRow = prof ? [[{ text: tx(l, 'b_prof'), url: prof }]] : [];
+    if (t.status === 'closed' || t.status === 'rating') return { inline_keyboard: [[app], ...profRow] };
+    const founder = op.role === 'founder', mine = t.assignee?.id === op.id, rows = [];
+    const trB = { text: tx(l, 'b_tr'), callback_data: `sp:tr:${t.id}` }, clB = { text: tx(l, 'b_close'), callback_data: `sp:cl:${t.id}`, style: 'danger' };
     if (t.status === 'waiting') {
-      rows.push([{ text: tx(l, 'b_take'), callback_data: `sp:tk:${t.id}` }, { text: tx(l, 'b_tr'), callback_data: `sp:tr:${t.id}` }]);
-      rows.push([app, { text: tx(l, 'b_close'), callback_data: `sp:cl:${t.id}` }]);
+      rows.push([{ text: tx(l, 'b_take'), callback_data: `sp:tk:${t.id}`, style: 'primary' }, trB]);
+      rows.push([app, clB]);
     } else if (mine) {
-      rows.push([{ text: tx(l, 'b_wr'), callback_data: `sp:wr:${t.id}` }, app]);
-      rows.push([{ text: tx(l, 'b_tr'), callback_data: `sp:tr:${t.id}` }, { text: tx(l, 'b_close'), callback_data: `sp:cl:${t.id}` }]);
+      rows.push([{ text: tx(l, 'b_wr'), callback_data: `sp:wr:${t.id}`, style: 'success' }, app]);
+      rows.push([trB, clB]);
     } else if (founder) {
-      rows.push([{ text: tx(l, 'b_takeover'), callback_data: `sp:tf:${t.id}` }, app]);
-      rows.push([{ text: tx(l, 'b_tr'), callback_data: `sp:tr:${t.id}` }, { text: tx(l, 'b_close'), callback_data: `sp:cl:${t.id}` }]);
+      rows.push([{ text: tx(l, 'b_takeover'), callback_data: `sp:tf:${t.id}`, style: 'danger' }, app]);
+      rows.push([trB, clB]);
     } else rows.push([app]);
-    return { inline_keyboard: rows };
+    return { inline_keyboard: [...rows, ...profRow] };
   }
+  // Правка карточки на месте (rich → при отказе обычный текст). Кнопки внутри rich-сообщения — это блоки, поэтому меняем всё сообщение, а не только клавиатуру.
+  const editCard = (chat, mid, t, l, kb, head) => editMsg(Number(chat), mid, cardText(t, l, head), kb, { rich: true, blocks: cardBlocks(t, l, head) });
   const tgOk = (r) => !!(r && r.ok);
   const isNotModified = (r) => /not modified/i.test(r?.description || '');
 
@@ -323,7 +428,7 @@ export function createSupport(D) {
   // Отправка карточки одному оператору; запоминает message_id для последующего editMessageText
   async function sendCard(s, t, op, head) {
     const l = await ulang(s, op.id);
-    const r = await plain(op.id, cardText(t, l, head), kbFor(t, l, op));
+    const r = await say(op.id, cardText(t, l, head), kbFor(t, l, op), cardBlocks(t, l, head));
     return rememberMsg(s, op.id, r, t.id);
   }
   async function notifyNew(s, t) {
@@ -338,7 +443,7 @@ export function createSupport(D) {
     await Promise.all(Object.entries(fresh.tg || {}).map(async ([chat, mid]) => {
       const op = ops.find((o) => o.id === Number(chat)); if (!op) return;
       const l = await ulang(s, op.id);
-      const r = await tg('editMessageText', { chat_id: Number(chat), message_id: mid, text: cardText(fresh, l), parse_mode: 'HTML', reply_markup: kbFor(fresh, l, op), link_preview_options: { is_disabled: true } });
+      const r = await editCard(chat, mid, fresh, l, kbFor(fresh, l, op));
       if (!tgOk(r) && !isNotModified(r)) console.error('sp refresh:', r.description || r.error);
     }));
   }
@@ -348,11 +453,13 @@ export function createSupport(D) {
     await Promise.all(ids.map(async (id) => {
       const op = ops.find((o) => o.id === id); if (!op) return;
       const l = await ulang(s, op.id);
-      const r = await plain(op.id, cardText(t, l, tx(l, 'new_msg')), kbFor(t, l, op));
+      const head = tx(l, 'new_msg'), r = await say(op.id, cardText(t, l, head), kbFor(t, l, op), cardBlocks(t, l, head));
       await rememberMsg(s, op.id, r, t.id);
     }));
   }
-  const toClientTg = async (s, t, text, kb) => (t.client.uid ? plain(t.client.uid, text, kb) : null);
+  const toClientTg = async (s, t, text, kb, blocks) => (t.client.uid ? say(t.client.uid, text, kb, blocks) : null);
+  const callBlocks = (l, num) => (T[l]?.call_h ? [H2(tx(l, 'call_h', { num })), rp(tx(l, 'call_p')), rp(ri(tx(l, 'call_hint')))] : undefined);
+  const endKb = (tid, l) => ({ inline_keyboard: [[{ text: tx(l, 'end_btn'), callback_data: `sp:cc:${tid}`, style: 'danger' }]] });
   const sysMsg = (s, t, kind, text, extra = {}) => addMsg(s, t.id, { from: 'system', kind, text, ...extra });
 
   /* ===================== ядро: создание тикета ===================== */
@@ -369,13 +476,13 @@ export function createSupport(D) {
     const id = Date.now().toString(36).padStart(9, '0') + crypto.randomBytes(2).toString('hex'), num = await nextNum(s), now = Date.now();
     const t = {
       id, num, channel, client: { uid: client.uid || null, sid: client.sid || null, name: cleanLine(client.name, 60) || 'Гость', username: client.username || null, lang: LANGS.includes(client.lang) ? client.lang : 'ru' },
-      page: cleanLine(page, 200), transcript: (Array.isArray(transcript) ? transcript.slice(-12) : []).map((x) => (Array.isArray(x) ? [x[0] === 'me' ? 'me' : 'bot', cleanLine(x[1], 300)] : null)).filter(Boolean),
+      topic: '', page: cleanLine(page, 200), transcript: (Array.isArray(transcript) ? transcript.slice(-12) : []).map((x) => (Array.isArray(x) ? [x[0] === 'me' ? 'me' : 'bot', cleanLine(x[1], 300)] : null)).filter(Boolean),
       status: 'waiting', sub: null, assignee: null, handoff: null, created_at: now, updated_at: now, last: null, awaiting: false, cn: 0, tg: {}, notif: {}, rating: null, log: [{ at: now, action: 'create', name: client.name || '' }], rev: 1,
     };
     const first = cleanTxt(text, 1000);
-    if (first) { t.last = { at: now, from: 'client', text: first.slice(0, 200) }; t.awaiting = true; t.cn = 1; }
+    if (first) { t.last = { at: now, from: 'client', text: first.slice(0, 200) }; t.awaiting = true; t.cn = 1; t.topic = cleanLine(first, 120); }
     await putJ(s, K.t(id), t);
-    await Promise.all([putJ(s, ptr, id), openIdx(s, id, true)]);
+    await Promise.all([putJ(s, ptr, id), openIdx(s, id, true), clAdd(s, t)]);
     if (first) await addMsg(s, id, { from: 'client', text: first });
     await bumpV(s, id);
     await notifyNew(s, t);
@@ -391,6 +498,7 @@ export function createSupport(D) {
     const res = await mutate(s, tid, (t) => {
       if (!live(t)) return { error: 'state', state: t.status };
       t.last = { at: now, from: 'client', text: text.slice(0, 200) }; t.awaiting = true; t.cn = (t.cn || 0) + 1; t.notif ||= {};
+      if (!t.topic) t.topic = cleanLine(text, 120);
       const rcpt = t.assignee ? [...new Set([t.assignee.id, ADMIN_ID])] : null, notify = [];
       const ids = rcpt || [-1]; // -1: «все операторы», троттлинг общий
       for (const id of ids) if (now - (t.notif[id] || 0) > 30000) { t.notif[id] = now; notify.push(id); }
@@ -435,7 +543,7 @@ export function createSupport(D) {
     if (res.prev) {
       await clearCurIf(s, res.prev.id, tid);
       const l = await ulang(s, res.prev.id);
-      await plain(res.prev.id, tx(l, 'taken_over', { n: esc(actor.name), num: res.t.num }));
+      await say(res.prev.id, tx(l, 'taken_over', { n: esc(actor.name), num: res.t.num }));
     }
     await refreshCards(s, res.t);
     return res;
@@ -490,7 +598,8 @@ export function createSupport(D) {
     if (!t.client.uid) return;
     if (t.channel === 'app') { const seen = await getJ(s, K.seen(t.id)); if (seen && Date.now() - seen < 25000) return; }
     const l = clientLang(t);
-    await plain(t.client.uid, tx(l, 'op_says', { n: esc(msg.op || 'Оператор'), text: esc(msg.text) }), t.channel === 'app' ? { inline_keyboard: [[{ text: tx(l, 'open_app'), web_app: { url: `${WEBAPP_URL}/#support` } }]] } : undefined);
+    const blocks = [rp(rb(`👤 ${msg.op || 'Оператор'}`)), ...String(msg.text).split('\n').filter((x) => x.trim()).map((x) => rp(x))];
+    await say(t.client.uid, tx(l, 'op_says', { n: esc(msg.op || 'Оператор'), text: esc(msg.text) }), t.channel === 'app' ? { inline_keyboard: [[{ text: tx(l, 'open_app'), web_app: { url: `${WEBAPP_URL}/#support` }, style: 'primary' }]] } : undefined, blocks);
   }
 
   /* ===================== ядро: закрытие и оценка ===================== */
@@ -500,6 +609,7 @@ export function createSupport(D) {
     if ((await getJ(s, ptr)) === t.id) await s.delete(ptr);
     if (t.assignee) await clearCurIf(s, t.assignee.id, t.id);
     await mutate(s, t.id, (x) => { if (x.status !== 'closed') { x.status = 'closed'; x.closed_at = Date.now(); x.closed_by = x.closed_by || by || null; } else return { noop: true }; });
+    await clMark(s, t.client.uid, t.id, true);
     await bumpV(s, t.id);
   }
   async function closeTicket(s, tid, who) { // who: {op} или {client:true}
@@ -518,8 +628,8 @@ export function createSupport(D) {
     await sysMsg(s, t, t.status === 'rating' ? 'rating' : 'closed', tx(l, 'closed'));
     if (t.status === 'closed') await finalize(s, t, t.closed_by);
     else if (t.client.uid && t.channel !== 'site') {
-      const stars = [1, 2, 3, 4, 5].map((n) => ({ text: '★'.repeat(n), callback_data: `sp:rt:${tid}:${n}` }));
-      await toClientTg(s, t, `${esc(tx(l, 'closed'))}\n\n${tx(l, 'rate_ask')}`, { inline_keyboard: [stars.slice(0, 3), stars.slice(3), [{ text: tx(l, 'skip'), callback_data: `sp:rt:${tid}:0` }]] });
+      const starsB = [1, 2, 3, 4, 5].map((n) => ({ text: '★'.repeat(n), callback_data: `sp:rt:${tid}:${n}` }));
+      await toClientTg(s, t, `${esc(tx(l, 'closed'))}\n\n${tx(l, 'rate_ask')}`, { inline_keyboard: [starsB.slice(0, 3), starsB.slice(3), [{ text: tx(l, 'skip'), callback_data: `sp:rt:${tid}:0` }]] }, [rp(rb(tx(l, 'closed'))), rp(tx(l, 'rate_ask'))]);
     } else if (t.client.uid) await toClientTg(s, t, esc(tx(l, 'closed')));
     await refreshCards(s, t);
     return res;
@@ -538,11 +648,14 @@ export function createSupport(D) {
     await openIdx(s, tid, false);
     const ptr = t.client.uid ? K.uc(t.client.uid) : K.sid(t.client.sid);
     if ((await getJ(s, ptr)) === tid) await s.delete(ptr);
+    await clMark(s, t.client.uid, tid, true);
     await bumpV(s, tid);
     const ops = await operators(s), rcpt = ops.filter((o) => o.id === t.assignee?.id || o.role === 'founder');
     await Promise.all(rcpt.map(async (op) => {
       const l = await ulang(s, op.id);
-      await plain(op.id, (skip ? tx(l, 'rated_skip', { num: t.num }) : tx(l, 'rated', { v, num: t.num })) + (t.rating.comment ? `\n💬 ${esc(t.rating.comment)}` : ''));
+      const rb2 = [H2(tx(l, skip ? 'rated_skip_h' : 'rated_h')), kv([[tx(l, 'k_ticket'), `#T${t.num}`], [tx(l, 'k_client'), t.client.name || '—'], !skip && [tx(l, 'k_rate'), stars(v)]])];
+      if (t.rating.comment) rb2.push(quote([t.rating.comment]));
+      await say(op.id, (skip ? tx(l, 'rated_skip', { num: t.num }) : tx(l, 'rated', { v, num: t.num })) + (t.rating.comment ? `\n💬 ${esc(t.rating.comment)}` : ''), undefined, rb2);
     }));
     await refreshCards(s, t);
     return { ok: true, t };
@@ -568,6 +681,18 @@ export function createSupport(D) {
   }
 
   /* ===================== Telegram: сообщения и кнопки ===================== */
+  // /mytickets: пять последних обращений (номер, статус, дата) + кнопка «открыть все» в Mini App
+  const dmy = (ts) => { const d = new Date(ts + (Number(ENV('TZ_OFFSET') || 4)) * 3600000), z = (n) => String(n).padStart(2, '0'); return `${z(d.getUTCDate())}.${z(d.getUTCMonth() + 1)}.${String(d.getUTCFullYear()).slice(2)}`; };
+  async function myTicketsCard(s, chat, uid, l) {
+    const idx = await clIndex(s, uid), all = [...(idx.e || [])].sort((a, b) => b.at - a.at);
+    if (!all.length) return say(chat, tx(l, 'mt_none'));
+    const ts = (await Promise.all(all.slice(0, 5).map((x) => getT(s, x.id)))).filter((t) => t && Number(t.client?.uid) === Number(uid));
+    const row = (t) => `${ST_EM[t.status] || '⚪'} ${statusText({ ...t, rating: null }, l)} · ${dmy(t.created_at)}${t.rating?.value ? ` · ⭐${t.rating.value}` : ''}`;
+    const rest = all.length - ts.length;
+    const text = [`<b>${tx(l, 'mt_h')}</b> · ${tx(l, 'mt_total').toLowerCase()}: ${all.length}`, '', ...ts.map((t) => `<b>#T${t.num}</b> — ${esc(row(t))}${titleOf(t) ? `\n      <i>${esc(titleOf(t).slice(0, 70))}</i>` : ''}`), ...(rest > 0 ? ['', esc(tx(l, 'mt_more', { n: rest }))] : [])].join('\n');
+    const blocks = [H2(tx(l, 'mt_h')), kv([[tx(l, 'mt_total'), all.length], ...ts.map((t) => [`#T${t.num}`, row(t)])]), ...(rest > 0 ? [rp(ri(tx(l, 'mt_more', { n: rest })))] : [])];
+    return say(chat, text, { inline_keyboard: [[{ text: tx(l, 'mt_open'), web_app: { url: `${WEBAPP_URL}/#support=my` }, style: 'primary' }]] }, blocks);
+  }
   async function onBotMessage(s, m, c) { // true — сообщение обработано поддержкой
     const tu = m.from, text = (m.text || '').trim(), l = LANGS.includes(c.l) ? c.l : 'ru';
     const cmd = text.startsWith('/') ? text.split(/\s+/)[0].split('@')[0].toLowerCase() : '';
@@ -576,43 +701,45 @@ export function createSupport(D) {
     if (op) {
       if (BTN.staff[l] === text || [...Object.values(BTN.staff)].includes(text) || cmd === '/support') {
         const o = await openTickets(s), n = (f) => o.filter(f).length;
-        await plain(m.chat.id, tx(l, 'stats', { w: n((t) => t.status === 'waiting'), a: n((t) => t.status === 'active'), m: n((t) => t.assignee?.id === op.id) }), { inline_keyboard: [[{ text: tx(l, 'b_app'), web_app: { url: `${WEBAPP_URL}/#support` } }]] });
+        const w = n((t) => t.status === 'waiting'), a = n((t) => t.status === 'active'), mn = n((t) => t.assignee?.id === op.id);
+        await say(m.chat.id, tx(l, 'stats', { w, a, m: mn }), { inline_keyboard: [[{ text: tx(l, 'b_app'), web_app: { url: `${WEBAPP_URL}/#support` }, style: 'primary' }]] }, [H2(tx(l, 'st_h')), kv([[tx(l, 'st_w'), w], [tx(l, 'st_a'), a], [tx(l, 'st_m'), mn]])]);
         return true;
       }
-      if (cmd === '/leave') { await setCur(s, op.id, null); await plain(m.chat.id, tx(l, 'cur_off')); return true; }
-      if (cmd === '/operator' || cmd === '/endchat') { await plain(m.chat.id, tx(l, 'staff_self')); return true; }
+      if (cmd === '/leave') { await setCur(s, op.id, null); await say(m.chat.id, tx(l, 'cur_off')); return true; }
+      if (cmd === '/operator' || cmd === '/endchat' || cmd === '/mytickets') { await say(m.chat.id, tx(l, 'staff_self')); return true; }
       if (cmd || c.isMenu) return false;
       let tid = null;
       if (m.reply_to_message) tid = (await getJ(s, K.tm(m.chat.id, m.reply_to_message.message_id)))?.tid || null;
       if (!tid) tid = await getCur(s, op.id);
       if (!tid) return false;
-      if (!m.text) { await plain(m.chat.id, tx(l, 'text_only')); return true; }
+      if (!m.text) { await say(m.chat.id, tx(l, 'text_only')); return true; }
       const r = await operatorReply(s, tid, op, text, 'tg' + m.message_id);
       if (r.ok) await tg('setMessageReaction', { chat_id: m.chat.id, message_id: m.message_id, reaction: [{ type: 'emoji', emoji: '👌' }] });
-      else if (r.error === 'taken') await plain(m.chat.id, tx(l, 'taken_other', { n: esc(r.by?.name || '—') }));
-      else if (r.error === 'closed' || r.error === 'nf') { await setCur(s, op.id, null); await plain(m.chat.id, tx(l, 'closed_reply')); }
+      else if (r.error === 'taken') await say(m.chat.id, tx(l, 'taken_other', { n: esc(r.by?.name || '—') }));
+      else if (r.error === 'closed' || r.error === 'nf') { await setCur(s, op.id, null); await say(m.chat.id, tx(l, 'closed_reply')); }
       return true;
     }
     if (c.staff) { // viewer: не оператор и не клиент поддержки
-      if (Object.values(BTN.staff).includes(text) || cmd === '/support') { await plain(m.chat.id, tx(l, 'cb_denied')); return true; }
+      if (Object.values(BTN.staff).includes(text) || cmd === '/support') { await say(m.chat.id, tx(l, 'cb_denied')); return true; }
       return false;
     }
 
     const client = { uid: tu.id, name: [tu.first_name, tu.last_name].filter(Boolean).join(' '), username: tu.username || null, lang: l };
     if (cmd === '/operator' || BTN.client[l] === text || Object.values(BTN.client).includes(text)) {
       const r = await createTicket(s, { channel: 'bot', client });
-      if (!r.ok) { await plain(m.chat.id, tx(l, 'too_fast')); return true; }
-      await plain(m.chat.id, tx(l, r.existing ? 'have_open' : 'call_ok'), { inline_keyboard: [[{ text: tx(l, 'end_btn'), callback_data: `sp:cc:${r.t.id}` }]] });
+      if (!r.ok) { await say(m.chat.id, tx(l, 'too_fast')); return true; }
+      await say(m.chat.id, tx(l, r.existing ? 'have_open' : 'call_ok', { num: r.t.num }), endKb(r.t.id, l), r.existing ? undefined : callBlocks(l, r.t.num));
       return true;
     }
+    if (cmd === '/mytickets' || cmd === '/tickets') { await myTicketsCard(s, m.chat.id, tu.id, l); return true; }
     const tid = await getJ(s, K.uc(tu.id)), t = tid ? await getJ(s, K.t(tid)) : null;
     if (cmd === '/endchat') {
-      if (!live(t)) { await plain(m.chat.id, tx(l, 'no_open')); return true; }
+      if (!live(t)) { await say(m.chat.id, tx(l, 'no_open')); return true; }
       await closeTicket(s, t.id, { client: true });
       return true;
     }
     if (!live(t) || cmd || c.isMenu) return false;
-    if (!m.text) { await plain(m.chat.id, tx(l, 'text_only')); return true; }
+    if (!m.text) { await say(m.chat.id, tx(l, 'text_only')); return true; }
     const r = await clientSay(s, t.id, text, 'tg' + m.message_id);
     if (!r.ok && r.error === 'state') return false;
     return true;
@@ -630,17 +757,17 @@ export function createSupport(D) {
       const t = await getT(s, tid);
       if (!t || t.client.uid !== cb.from.id) return answer(tx(l, 'cb_nf'));
       const cl = clientLang(t);
-      if (act === 'cc') { await answer(); await closeTicket(s, tid, { client: true }); if (chat) tg('editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: [] } }); return; }
+      if (act === 'cc') { await answer(); await closeTicket(s, tid, { client: true }); if (chat) editMsg(chat, mid, tx(cl, 'closed'), { inline_keyboard: [] }, { rich: true, blocks: [rp(rb(tx(cl, 'closed')))] }); return; }
       const n = Number(arg), r = await rateTicket(s, tid, n === 0 ? { skip: true } : { rating: n });
       await answer(r.ok ? tx(cl, 'rate_thanks') : '');
-      if (chat) tg('editMessageText', { chat_id: chat, message_id: mid, text: r.ok ? tx(cl, 'rate_thanks') : tx(cl, 'closed'), parse_mode: 'HTML' });
+      if (chat) { const done = r.ok ? tx(cl, 'rate_thanks') : tx(cl, 'closed'); editMsg(chat, mid, done, { inline_keyboard: [] }, { rich: true, blocks: [rp(rb(done))] }); }
       return;
     }
     /* --- операторские --- */
     if (!op) return answer(tx(l, 'cb_denied'), true);
     const t = await getT(s, tid);
     if (!t) return answer(tx(l, 'cb_nf'), true);
-    const restore = async () => { const f = (await getJ(s, K.t(tid))) || t; if (chat && mid) await tg('editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: kbFor(f, l, op) }); };
+    const restore = async () => { const f = (await getJ(s, K.t(tid))) || t; if (chat && mid) await editCard(chat, mid, f, l, kbFor(f, l, op)); };
 
     if (act === 'tk' || act === 'tf') {
       const r = await take(s, tid, op, { force: act === 'tf' });
@@ -652,15 +779,15 @@ export function createSupport(D) {
     if (act === 'wr') {
       if (t.assignee?.id !== op.id) return answer(tx(l, 'cb_taken', { n: t.assignee?.name || '—' }), true);
       await setCur(s, op.id, tid); await answer(tx(l, 'cb_wr'));
-      return plain(chat, tx(l, 'cur_on', { num: t.num }));
+      return say(chat, tx(l, 'cur_on', { num: t.num }));
     }
     if (act === 'tr') {
       const others = (await operators(s)).filter((o) => o.id !== t.assignee?.id);
       if (!others.length) return answer(tx(l, 'cb_noops'), true);
       await answer(tx(l, 'cb_pick'));
-      const rows = others.map((o) => [{ text: `${o.role === 'founder' ? '👑 ' : '👤 '}${o.name}`, callback_data: `sp:to:${tid}:${o.id}` }]);
+      const rows = others.map((o) => [{ text: `${o.role === 'founder' ? '👑 ' : '👤 '}${o.name}`, callback_data: `sp:to:${tid}:${o.id}`, style: 'primary' }]);
       rows.push([{ text: tx(l, 'b_back'), callback_data: `sp:bk:${tid}` }]);
-      return tg('editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: rows } });
+      return editCard(chat, mid, t, l, { inline_keyboard: rows });
     }
     if (act === 'to') {
       const r = await transfer(s, tid, op, Number(arg), '');
@@ -671,7 +798,7 @@ export function createSupport(D) {
     if (act === 'bk') { await answer(); return restore(); }
     if (act === 'cl') {
       await answer();
-      return tg('editMessageReplyMarkup', { chat_id: chat, message_id: mid, reply_markup: { inline_keyboard: [[{ text: tx(l, 'b_yes'), callback_data: `sp:cy:${tid}` }, { text: tx(l, 'b_no'), callback_data: `sp:bk:${tid}` }]] } });
+      return editCard(chat, mid, t, l, { inline_keyboard: [[{ text: tx(l, 'b_yes'), callback_data: `sp:cy:${tid}`, style: 'danger' }, { text: tx(l, 'b_no'), callback_data: `sp:bk:${tid}` }]] });
     }
     if (act === 'cy') {
       const r = await closeTicket(s, tid, { op });
@@ -686,7 +813,7 @@ export function createSupport(D) {
     if (await opOf(s, u.id)) return tg('answerCallbackQuery', { callback_query_id: cb.id, text: tx(l, 'staff_self'), show_alert: true });
     const r = await createTicket(s, { channel: 'bot', client: { uid: u.id, name: [u.first_name, u.last_name].filter(Boolean).join(' '), username: u.username || null, lang: l } });
     await tg('answerCallbackQuery', { callback_query_id: cb.id });
-    await plain(u.id, tx(l, r.ok ? (r.existing ? 'have_open' : 'call_ok') : 'too_fast'), r.ok ? { inline_keyboard: [[{ text: tx(l, 'end_btn'), callback_data: `sp:cc:${r.t.id}` }]] } : undefined);
+    await say(u.id, tx(l, r.ok ? (r.existing ? 'have_open' : 'call_ok') : 'too_fast', { num: r.t?.num }), r.ok ? endKb(r.t.id, l) : undefined, r.ok && !r.existing ? callBlocks(l, r.t.num) : undefined);
   }
 
   /* ===================== API для Mini App (требует проверенный initData) ===================== */
@@ -733,11 +860,44 @@ export function createSupport(D) {
     const client = { uid, name: [tu.first_name, tu.last_name].filter(Boolean).join(' '), username: tu.username || null, lang: l };
     if (sub === '/my' && M === 'GET') {
       const t0 = await cur();
-      if (!t0) return J({ ok: true, ticket: null, msgs: [], v: 0 });
+      if (!t0) { // нет открытого обращения: для экрана «Вызвать оператора» отдаём число прошлых обращений (h=1)
+        let hist; if (url.searchParams.get('h') === '1') { try { hist = (await clIndex(s, uid)).e.length; } catch (e) { console.error('hist count', e?.message || e); } }
+        return J({ ok: true, ticket: null, msgs: [], v: 0, ...(hist !== undefined ? { hist } : {}) });
+      }
       const seen = await getJ(s, K.seen(t0.id)); if (!seen || Date.now() - seen > 10000) await putJ(s, K.seen(t0.id), Date.now());
       const v = await waitVer(s, K.v(t0.id), url.searchParams.get('v'), num('wait'));
       const t = (await getJ(s, K.t(t0.id))) || t0, msgs = await msgsAfter(s, t.id, num('after'), false);
       return J({ ok: true, ticket: pubClient(t), msgs: msgs.map((x) => pubMsg(x, false)), v });
+    }
+    if (sub === '/unread' && M === 'GET') return J({ ok: true, unread: !!(await unreadFor(s, uid)) });
+
+    /* --- «Мои обращения»: история обращений клиента (только его собственные) --- */
+    if (sub === '/history' && M === 'GET') {
+      const qs = url.searchParams, idx = await clIndex(s, uid), all = [...(idx.e || [])].sort((a, b) => b.at - a.at);
+      const f = ['all', 'open', 'closed'].includes(qs.get('f')) ? qs.get('f') : 'all';
+      const lim = Math.min(Math.max(num('limit') || 15, 1), 50), before = num('before');
+      const q = cleanLine(qs.get('q'), 40).toLowerCase(), qn = q.replace(/^#?\s*t?\s*/, ''), byNum = /^\d{1,8}$/.test(qn), byText = !!q && !byNum;
+      let pool = all.filter((x) => f === 'all' || (f === 'open' ? !x.c : !!x.c));
+      if (before) pool = pool.filter((x) => x.at < before);
+      if (byNum) pool = pool.filter((x) => String(x.n).includes(qn));
+      const load = (xs) => Promise.all(xs.map(async (x) => { const t = await getT(s, x.id); return t && Number(t.client?.uid) === uid ? t : null; }));
+      let rows, more = false;
+      if (byText) { // поиск по тексту: смотрим 120 последних обращений
+        const hay = (t) => [titleOf(t), t.last?.text, t.assignee?.name, t.num].join(' ').toLowerCase();
+        rows = (await load(pool.slice(0, 120))).filter((t) => t && hay(t).includes(q)).slice(0, lim);
+      } else { rows = (await load(pool.slice(0, lim))).filter(Boolean); more = pool.length > lim; }
+      const flag = new Map(all.map((x) => [x.id, !!x.c]));
+      for (const t of rows) { const closed = t.status === 'closed'; if (flag.get(t.id) !== closed) { flag.set(t.id, closed); clMark(s, uid, t.id, closed); } } // самовосстановление индекса
+      const counts = { all: all.length, open: [...flag.values()].filter((c) => !c).length, closed: [...flag.values()].filter(Boolean).length };
+      const list = await Promise.all(rows.map(async (t) => pubHist(t, OPEN.has(t.status) && unreadMark(t) > ((await getJ(s, K.read(t.id))) || 0))));
+      return J({ ok: true, list, counts, more, next: list.length ? list[list.length - 1].created_at : 0 });
+    }
+    const mh = sub.match(/^\/history\/([a-z0-9]{6,16})$/);
+    if (mh && M === 'GET') {
+      const t = await getT(s, mh[1]);
+      if (!t || Number(t.client?.uid) !== uid) return fail({ error: 'nf' });
+      const { msgs, more } = await msgsPage(s, t.id, Math.min(Math.max(num('limit') || 100, 20), 400));
+      return J({ ok: true, ticket: pubHist(t), msgs: msgs.map((x) => pubMsg(x, false)), more });
     }
     if (M !== 'POST') return J({ ok: false, error: 'not_found' }, 404);
     if (sub === '/call') {
@@ -745,6 +905,10 @@ export function createSupport(D) {
       return r.ok ? J({ ok: true, ticket: pubClient(r.t), existing: !!r.existing }) : fail(r);
     }
     const t = await cur();
+    if (sub === '/read') { // открытый на экране чат подтверждает, что клиент увидел сообщения до метки at
+      if (t) { const at = Math.min(Math.max(Number(body.at) || 0, 0), Date.now()), rd = (await getJ(s, K.read(t.id))) || 0; if (at > rd) await putJ(s, K.read(t.id), at); }
+      return J({ ok: true });
+    }
     if (sub === '/send') {
       if (!t) return fail({ error: 'state', state: 'none' });
       const cid = cleanLine(body.cid, 40), dup = cid ? await getJ(s, K.cid(t.id, cid)) : null;
@@ -770,6 +934,16 @@ export function createSupport(D) {
   }
   const siteState = (t) => (!t ? 'bot' : t.status === 'waiting' || t.status === 'active' ? 'operator' : t.status === 'rating' ? 'rating' : 'bot');
   const siteMsg = (m) => ({ id: pad16(m.id), ts: m.ts, from: m.from, kind: m.kind || undefined, text: m.text || '', op: m.op || undefined, cid: m.cid || undefined });
+
+  /* Есть ли у клиента Mini App непрочитанный ответ оператора (точка на вкладке «Поддержка»).
+     null — не клиент (сотрудники и viewer: у них свой баннер), true/false — клиент. Чтение дешёвое: у клиента без диалога это один запрос. */
+  async function unreadFor(s, uid) {
+    if (!uid || await roleName(s, uid) !== 'client' || (await getTeam(s))[uid]) return null;
+    const id = await getJ(s, K.uc(uid)); if (!id) return false;
+    const t = await getJ(s, K.t(id)); if (!t || !OPEN.has(t.status)) return false;
+    const rd = (await getJ(s, K.read(t.id))) || 0;
+    return unreadMark(t) > rd;
+  }
 
   async function site(req) {
     const cors = siteCors(req), SJ = (d, st = 200) => J(d, st, cors);
@@ -829,16 +1003,16 @@ export function createSupport(D) {
       if (t.status === 'rating' && now - (t.closed_at || t.updated_at) > 24 * 3600000) { await finalize(s, t, 'timeout'); out.closed++; continue; }
       if (t.status === 'waiting' && !t.sla_alert && now - t.created_at > SLA_MIN * 60000) {
         await mutate(s, t.id, (x) => { x.sla_alert = now; return { noRev: true }; });
-        for (const op of ops) { const l = await ulang(s, op.id); await plain(op.id, tx(l, 'sla', { m: Math.round((now - t.created_at) / 60000), num: t.num }), kbFor(t, l, op)); }
+        for (const op of ops) { const l = await ulang(s, op.id), m = Math.round((now - t.created_at) / 60000); await say(op.id, tx(l, 'sla', { m, num: t.num }), kbFor(t, l, op), [H2(tx(l, 'sla_h')), kv([[tx(l, 'k_ticket'), `#T${t.num}`], [tx(l, 'k_client'), t.client.name || '—'], [tx(l, 'k_wait'), `${m} ${tx(l, 'min')}`]])]); }
         out.sla++;
       } else if (t.status === 'active' && t.awaiting && t.last?.at && now - t.last.at > 10 * 60000 && now - (t.sla_msg || 0) > 30 * 60000) {
         await mutate(s, t.id, (x) => { x.sla_msg = now; return { noRev: true }; });
-        for (const op of ops.filter((o) => o.id === t.assignee?.id || o.role === 'founder')) { const l = await ulang(s, op.id); await plain(op.id, tx(l, 'sla_reply', { m: Math.round((now - t.last.at) / 60000), num: t.num }), kbFor(t, l, op)); }
+        for (const op of ops.filter((o) => o.id === t.assignee?.id || o.role === 'founder')) { const l = await ulang(s, op.id), m = Math.round((now - t.last.at) / 60000); await say(op.id, tx(l, 'sla_reply', { m, num: t.num }), kbFor(t, l, op), [H2(tx(l, 'sla_rh')), kv([[tx(l, 'k_ticket'), `#T${t.num}`], [tx(l, 'k_client'), t.client.name || '—'], [tx(l, 'k_wait'), `${m} ${tx(l, 'min')}`]])]); }
         out.remind++;
       }
     }
     return out;
   }
 
-  return { api, site, onBotMessage, onCallback, callFromCallback, cron, operators, opOf, roleName, openTickets, isSupportCb: (d) => typeof d === 'string' && d.startsWith('sp:') };
+  return { api, site, unreadFor, onBotMessage, onCallback, callFromCallback, cron, operators, opOf, roleName, openTickets, isSupportCb: (d) => typeof d === 'string' && d.startsWith('sp:') };
 }

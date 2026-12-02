@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
-import { getStore } from '@netlify/blobs';
+import { makeStore } from '../lib/store.mjs';
+import { createSupport, BTN } from '../lib/support.mjs';
 
 const { BOT_TOKEN, WEBAPP_URL, WEBHOOK_SECRET } = process.env;
 const ADMIN_ID = Number(process.env.ADMIN_ID);
 const MAX_FILE = 5 * 1024 * 1024;
-const SESSION_TTL = 3 * 86400;
+const SESSION_TTL = Number(process.env.INITDATA_TTL) || 3 * 86400; // срок годности initData (сек)
 const RENOTIFY_MS = 30 * 60 * 1000;
 const STATUSES = ['NEW', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'];
 const PRIOR = ['normal', 'high', 'urgent'];
@@ -18,7 +19,9 @@ const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 const num = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 1e9 ? Math.round(n * 100) / 100 : null; };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-const store = () => getStore({ name: 'maisonax', consistency: 'strong' });
+// Netlify Blobs; вне Netlify (локально без настроенного Blobs) — in-memory fallback, см. netlify/lib/store.mjs
+const appStore = makeStore('maisonax');
+const store = () => appStore;
 const getJ = (s, k) => s.get(k, { type: 'json' });
 const putJ = (s, k, v, o) => s.set(k, JSON.stringify(v), o);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -275,8 +278,8 @@ const adminKb = (o, l = 'ru') => ({ inline_keyboard: [
   [{ text: ts(l, 'b_rej'), callback_data: `st:${o.id}:REJECTED`, style: 'danger' }, chatBtn(o.id, l)],
   ...(o.username || o.user_id ? [[{ text: ts(l, 'b_prof'), url: o.username ? `https://t.me/${o.username}` : `tg://user?id=${o.user_id}` }]] : []),
 ] });
-const clientMenu = l => ({ keyboard: [[{ text: tr(l, 'b_new') }, { text: tr(l, 'b_orders') }], [{ text: tr(l, 'b_lang') }, { text: tr(l, 'b_help') }]], resize_keyboard: true, is_persistent: true, input_field_placeholder: tr(l, 'kb_ph') });
-const staffMenu = l => ({ keyboard: [[{ text: ts(l, 'm_all') }, { text: ts(l, 'm_stats') }], [{ text: tr(l, 'b_help') }]], resize_keyboard: true, is_persistent: true, input_field_placeholder: ts(l, 'm_ph') });
+const clientMenu = l => ({ keyboard: [[{ text: tr(l, 'b_new') }, { text: tr(l, 'b_orders') }], [{ text: BTN.client[l] || BTN.client.ru }], [{ text: tr(l, 'b_lang') }, { text: tr(l, 'b_help') }]], resize_keyboard: true, is_persistent: true, input_field_placeholder: tr(l, 'kb_ph') });
+const staffMenu = l => ({ keyboard: [[{ text: ts(l, 'm_all') }, { text: ts(l, 'm_stats') }], [{ text: BTN.staff[l] || BTN.staff.ru }], [{ text: tr(l, 'b_help') }]], resize_keyboard: true, is_persistent: true, input_field_placeholder: ts(l, 'm_ph') });
 
 /* ---------- Авторизация ---------- */
 function verifyInitData(raw) {
@@ -289,7 +292,8 @@ function verifyInitData(raw) {
   const secret = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
   const calc = crypto.createHmac('sha256', secret).update(check).digest('hex');
   if (!safeEq(calc, hash)) return null;
-  if (Date.now() / 1000 - Number(p.get('auth_date')) > SESSION_TTL) return null;
+  const age = Date.now() / 1000 - Number(p.get('auth_date')); // auth_date обязателен, не из будущего и не старше SESSION_TTL
+  if (!Number.isFinite(age) || age > SESSION_TTL || age < -300) return null;
   try { return JSON.parse(p.get('user')); } catch { return null; }
 }
 
@@ -565,6 +569,9 @@ async function attach(s, o, actor, buf, origType, name, caption, opt = {}) {
   return addMsg(s, o, actor, caption, { ...opt, file: { id: fid, name, type, size: buf.byteLength } });
 }
 
+/* ---------- Служба поддержки (вызов оператора, тикеты, передача диалога) ---------- */
+export const SP = createSupport({ tg, send, store, getTeam, ADMIN_ID, WEBAPP_URL, getJ, putJ, esc, safeEq, getUser, ulang });
+
 /* ---------- Бот ---------- */
 async function summaryData(s) {
   const all = await listOrders(s), by = k => all.filter(o => o.status === k).length;
@@ -602,6 +609,7 @@ async function onMessage(s, m) {
     }
   }
 
+  if (!m.web_app_data && await SP.onBotMessage(s, m, { l, staff, isMenu: !!(act || SACT[t]) })) return; // поддержка: вызов оператора, ответы операторов, переписка клиента
   if (cmd === '/richtest' && role === 'owner') { // проверка rich-сообщений: пример карточки + расшифровка ошибки Telegram
     const demo = { id: 0, name: 'Анна', phone: '+7 999 000 00 00', username: 'anna_demo', service_type: 'Telegram Mini App', status: 'NEW', contact: { via: 'telegram', time: 'any' }, description: 'Пример задачи.\nВторая строка описания.', source: null };
     const r = await tg('sendRichMessage', { chat_id: id, rich_message: { blocks: [...orderBlocks(demo, l), ...kbBlocks(adminKb({ id: 0 }, l))] } });
@@ -669,6 +677,8 @@ async function webhook(req) {
         await send(cb.message.chat.id, tr(l, 'lang_set'), role ? staffMenu(l) : clientMenu(l));
       }
     }
+    if (cb?.data === 'sp:call') await SP.callFromCallback(s, cb);
+    else if (SP.isSupportCb(cb?.data)) await SP.onCallback(s, cb);
     const c = cb?.data?.match(/^st:(\d+):(\w+)$/);
     if (c) {
       const role = roleOf(cb.from.id, await getTeam(s)), actor = { uid: cb.from.id, name: cb.from.first_name }, sl = await ulang(s, cb.from.id), STRIP = /\n\n(?:Статус|Status|Կարգավիճակ):/;
@@ -798,6 +808,7 @@ const handle = async (req) => {
   const path = url.pathname.replace(/^\/api/, '').replace(/\/$/, '') || '/';
 
   if (path === '/webhook' && req.method === 'POST') return webhook(req);
+  if (path === '/support/site') return SP.site(req); // публичный API виджета сайта (то же, что /.netlify/functions/chat)
 
   /* ---------- Заявки с лендинга: сразу создают заказ (публичный эндпоинт) ---------- */
   if (path === '/lead' || path === '/lead/login') {
@@ -856,11 +867,13 @@ const handle = async (req) => {
     const r = {};
     r.webhook = (await tg('setWebhook', { url: `${WEBAPP_URL}/api/webhook`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] })).ok;
     r.menu = (await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'MAISONAX', web_app: { url: WEBAPP_URL } } })).ok;
-    const cm = l => ['start', 'new', 'orders', 'lang', 'help'].map(c => ({ command: c, description: { start: { ru: 'Открыть MAISONAX', en: 'Open MAISONAX', hy: 'Բացել MAISONAX' }, new: { ru: 'Новая заявка', en: 'New request', hy: 'Նոր հայտ' }, orders: { ru: 'Мои заказы', en: 'My orders', hy: 'Իմ պատվերները' }, lang: { ru: 'Язык', en: 'Language', hy: 'Լեզու' }, help: { ru: 'Помощь', en: 'Help', hy: 'Օգնություն' } }[c][l] }));
+    const cm = l => ['start', 'new', 'orders', 'operator', 'lang', 'help'].map(c => ({ command: c, description: { start: { ru: 'Открыть MAISONAX', en: 'Open MAISONAX', hy: 'Բացել MAISONAX' }, new: { ru: 'Новая заявка', en: 'New request', hy: 'Նոր հայտ' }, orders: { ru: 'Мои заказы', en: 'My orders', hy: 'Իմ պատվերները' }, lang: { ru: 'Язык', en: 'Language', hy: 'Լեզու' }, help: { ru: 'Помощь', en: 'Help', hy: 'Օգնություն' }, operator: { ru: 'Вызвать оператора', en: 'Call an operator', hy: 'Կանչել օպերատոր' } }[c][l] }));
     r.commands = (await tg('setMyCommands', { commands: cm('ru') })).ok;
     r.commands_en = (await tg('setMyCommands', { language_code: 'en', commands: cm('en') })).ok;
     r.commands_hy = (await tg('setMyCommands', { language_code: 'hy', commands: cm('hy') })).ok;
-    { const al = await ulang(store(), ADMIN_ID); r.staff_commands = (await tg('setMyCommands', { scope: { type: 'chat', chat_id: ADMIN_ID }, commands: [{ command: 'start', description: ts(al, 'c_start') }, { command: 'orders', description: ts(al, 'c_orders') }, { command: 'stats', description: ts(al, 'c_stats') }, { command: 'help', description: ts(al, 'c_help') }] })).ok; }
+    { const st0 = store(), sc = []; // команды для основателя и всех операторов (личные чаты)
+      for (const o of await SP.operators(st0)) { const al = await ulang(st0, o.id); sc.push((await tg('setMyCommands', { scope: { type: 'chat', chat_id: o.id }, commands: [{ command: 'start', description: ts(al, 'c_start') }, { command: 'orders', description: ts(al, 'c_orders') }, { command: 'stats', description: ts(al, 'c_stats') }, { command: 'support', description: { ru: 'Служба поддержки', en: 'Support desk', hy: 'Աջակցություն' }[al] }, { command: 'leave', description: { ru: 'Выйти из режима ответа', en: 'Leave reply mode', hy: 'Դուրս գալ պատասխանի ռեժիմից' }[al] }, { command: 'help', description: ts(al, 'c_help') }] })).ok); }
+      r.staff_commands = sc; r.operators = (await SP.operators(st0)).map(o => `${o.name} (${o.id}, ${o.role})`); r.storage = st0.kind; }
     r.description = (await tg('setMyDescription', { description: 'MAISONAX — сайты, чат-боты и автоматизация для бизнеса. Оставьте заявку и общайтесь с командой прямо в Telegram.' })).ok;
     r.description_en = (await tg('setMyDescription', { language_code: 'en', description: 'MAISONAX — websites, chatbots and business automation. Submit a request and chat with the team right in Telegram.' })).ok;
     r.description_hy = (await tg('setMyDescription', { language_code: 'hy', description: 'MAISONAX — կայքեր, չաթ-բոտեր և բիզնեսի ավտոմատացում։ Թողեք հայտ և շփվեք թիմի հետ անմիջապես Telegram-ում։' })).ok;
@@ -895,6 +908,7 @@ const handle = async (req) => {
   const isJson = (req.headers.get('content-type') || '').includes('json');
   const body = ['POST', 'PATCH', 'PUT'].includes(req.method) && isJson ? await req.json().catch(() => ({})) : {};
   const deny = () => json({ error: 'forbidden' }, 403);
+  if (path === '/support' || path.startsWith('/support/')) return SP.api(req, path, { tu, s, body, url }); // Mini App: служба поддержки (оператор / клиент)
 
   if (path === '/me') {
     if (req.method === 'PATCH') {
@@ -903,7 +917,8 @@ const handle = async (req) => {
     }
     const [u] = await touchUser(s, tu);
     const rs = (await getJ(s, `refstat:${tu.id}`)) || { invited: 0, completed: 0 }, bn = await botName(s);
-    return json({ id: tu.id, name: tu.first_name, role, staff, write, owner, lang: u.lang, sub: !!u.sub, phone: u.phone || null, ref: { link: bn ? `https://t.me/${bn}?start=ref_${tu.id}` : null, ...rs } });
+    const spOp = await SP.opOf(s, tu.id);
+    return json({ id: tu.id, name: tu.first_name, role, staff, write, owner, support: !!spOp, sp_role: spOp ? spOp.role : 'client', lang: u.lang, sub: !!u.sub, phone: u.phone || null, ref: { link: bn ? `https://t.me/${bn}?start=ref_${tu.id}` : null, ...rs } });
   }
   if (path === '/track' && req.method === 'POST') {
     const [u] = await touchUser(s, tu); if (body.param) await applyParam(s, u, body.param);
@@ -1530,6 +1545,7 @@ export async function runCron(now = Date.now()) {
       }
     }
   }
+  try { out.support = await SP.cron(s, now); } catch (e) { console.error('support cron', e); }
   return out;
 }
 

@@ -41,12 +41,12 @@ const warnMem = () => {
 };
 
 export function makeStore(name = 'maisonax') {
-  let real = null, useMem = process.env.STORE_DRIVER === 'memory';
+  let useMem = process.env.STORE_DRIVER === 'memory';
+  // ВАЖНО: getStore() вызываем при КАЖДОЙ операции и не кэшируем результат. Netlify выдаёт функции временный токен
+  // на время вызова; сохранённый между запросами Store через время получает «Token expired».
   const open = () => {
-    if (real) return real;
     const siteID = process.env.BLOBS_SITE_ID, token = process.env.BLOBS_TOKEN;
-    real = siteID && token ? getStore({ name, consistency: 'strong', siteID, token }) : getStore({ name, consistency: 'strong' });
-    return real;
+    return siteID && token ? getStore({ name, consistency: 'strong', siteID, token }) : getStore({ name, consistency: 'strong' });
   };
   const call = async (m, args) => {
     if (useMem) return memoryStore[m](...args);

@@ -135,7 +135,7 @@ const SACT = {}; for (const l of LANGS) { SACT[S[l].m_all] = 'orders'; SACT[S[l]
 /* ---------- Тексты карточек (Rich Messages) ---------- */
 const R = {
   ru: { k_client: 'Клиент', k_phone: 'Телефон', k_tg: 'Telegram', k_service: 'Услуга', k_contact: 'Связь', k_source: 'Источник', k_ref: 'Приглашение', k_promo: 'Промокод', k_perk: 'Приз колеса', k_status: 'Статус', k_reason: 'Причина', k_task: '📝 Задача', k_order: 'Заказ', ok_h: '✅ Заявка #{id} принята', ok_p: 'Мы свяжемся с вами в ближайшее время.', ok_chat: 'Статус и переписка — в чате заказа: ',
-    o_title: '🔔 Новый заказ #{id}', o_site_s: '🌐 с сайта', o_tg_s: 'вход через Telegram', o_ref_s: '🎁 По приглашению клиента', o_prio_s: '⚡ Заказу автоматически поставлен высокий приоритет', o_time_s: '⏰ Не забудьте предложить клиенту время', link_h: '🔗 Ссылка для клиента (чат в приложении, 7 дней)', b_copy_link: '📋 Скопировать ссылку',
+    o_title: '🔔 Новый заказ #{id}', o_site_s: '🌐 с сайта', o_tg_s: 'вход через Telegram', o_ref_s: '🎁 По приглашению клиента', o_prio_s: '⚡ Заказу автоматически поставлен высокий приоритет', o_time_s: '⏰ Не забудьте предложить клиенту время', link_h: '🔗 Ссылка для клиента (чат в приложении, 7 дней)', b_copy_link: '📋 Копировать',
     st_NEW: 'Заказ снова в ожидании.', st_IN_PROGRESS: 'Заказ принят в работу. Мы на связи в чате.', st_COMPLETED: 'Заказ исполнен. Спасибо, что выбрали MAISONAX! Оцените работу в приложении ⭐', st_REJECTED: 'Заказ отклонён.',
     pay_req_h: '✅ Заказ #{id} завершён', pay_upd_h: '✏️ Оплата по заказу #{id} обновлена', pay_ok_h: 'Оплата получена', pay_thanks: 'Спасибо, что выбрали MAISONAX!', k_sum: '💳 К оплате', k_bank: 'Банк', k_holder: 'Получатель', b_copy_phone: '📱 Скопировать номер', b_copy_sum: '💳 Скопировать сумму',
     s_title: '📊 Статистика', s_total: 'Всего заказов', s_24: 'За 24 часа', s_unread: '💬 С непрочитанными', ord_title: '📋 Ваши заказы', ord_hint: 'Нажмите на заказ — откроется чат.' },
@@ -145,7 +145,7 @@ const R = {
     pay_req_h: '✅ Order #{id} is completed', pay_upd_h: '✏️ Payment for order #{id} updated', pay_ok_h: 'Payment received', pay_thanks: 'Thank you for choosing MAISONAX!', k_sum: '💳 Amount due', k_bank: 'Bank', k_holder: 'Recipient', b_copy_phone: '📱 Copy number', b_copy_sum: '💳 Copy amount',
     s_title: '📊 Statistics', s_total: 'Total orders', s_24: 'Last 24 hours', s_unread: '💬 With unread messages', ord_title: '📋 Your orders', ord_hint: 'Tap an order to open its chat.' },
   hy: { k_client: 'Հաճախորդ', k_phone: 'Հեռախոս', k_tg: 'Telegram', k_service: 'Ծառայություն', k_contact: 'Կապ', k_source: 'Աղբյուր', k_ref: 'Հրավեր', k_promo: 'Պրոմոկոդ', k_perk: 'Անիվի մրցանակ', k_status: 'Կարգավիճակ', k_reason: 'Պատճառ', k_task: '📝 Խնդիր', k_order: 'Պատվեր', ok_h: '✅ Հայտ #{id}-ը ընդունված է', ok_p: 'Շուտով կկապվենք ձեզ հետ։', ok_chat: 'Կարգավիճակը և նամակագրությունը պատվերի չաթում են՝ ',
-    o_title: '🔔 Նոր պատվեր #{id}', o_site_s: '🌐 կայքից', o_tg_s: 'մուտք Telegram-ով', o_ref_s: '🎁 Հաճախորդի հրավերով', o_prio_s: '⚡ Պատվերին ավտոմատ նշանակվել է բարձր առաջնահերթություն', o_time_s: '⏰ Մի մոռացեք հաճախորդին առաջարկել ժամ', link_h: '🔗 Հղում հաճախորդի համար (չաթ հավելվածում, 7 օր)', b_copy_link: '📋 Պատճենել հղումը',
+    o_title: '🔔 Նոր պատվեր #{id}', o_site_s: '🌐 կայքից', o_tg_s: 'մուտք Telegram-ով', o_ref_s: '🎁 Հաճախորդի հրավերով', o_prio_s: '⚡ Պատվերին ավտոմատ նշանակվել է բարձր առաջնահերթություն', o_time_s: '⏰ Մի մոռացեք հաճախորդին առաջարկել ժամ', link_h: '🔗 Հղում հաճախորդի համար (չաթ հավելվածում, 7 օր)', b_copy_link: '📋 Պատճենել',
     st_NEW: 'Պատվերը կրկին սպասման մեջ է։', st_IN_PROGRESS: 'Պատվերն ընդունված է աշխատանքի։ Մենք կապի մեջ ենք չաթում։', st_COMPLETED: 'Պատվերը կատարված է։ Շնորհակալություն MAISONAX-ին ընտրելու համար։ Գնահատեք աշխատանքը հավելվածում ⭐', st_REJECTED: 'Պատվերը մերժվել է։',
     pay_req_h: '✅ Պատվեր #{id}-ը ավարտված է', pay_upd_h: '✏️ Պատվեր #{id}-ի վճարումը թարմացվել է', pay_ok_h: 'Վճարումը ստացված է', pay_thanks: 'Շնորհակալություն MAISONAX-ին ընտրելու համար։', k_sum: '💳 Վճարման ենթակա', k_bank: 'Բանկ', k_holder: 'Ստացող', b_copy_phone: '📱 Պատճենել համարը', b_copy_sum: '💳 Պատճենել գումարը',
     s_title: '📊 Վիճակագրություն', s_total: 'Ընդամենը պատվերներ', s_24: '24 ժամվա ընթացքում', s_unread: '💬 Չկարդացված հաղորդագրություններով', ord_title: '📋 Ձեր պատվերները', ord_hint: 'Սեղմեք պատվերի վրա՝ չաթը բացելու համար։' },
@@ -168,7 +168,7 @@ function orderBlocks(o, l, c = {}) { // карточка заказа для к�
   ]));
   if (o.promo?.perk) out.push(rp(ri(T(o.promo.perk === 'priority' ? 'o_prio_s' : 'o_time_s'))));
   out.push(rp(rb(T('k_task'))), rquote(o.description));
-  if (c.link) out.push(rp(rb(T('link_h'))), { type: 'buttons', buttons: [{ text: T('b_copy_link'), copy_text: { text: c.link } }, { text: '🔗 Telegram', url: c.link }], align: 'left' });
+  if (c.link) out.push(rp(rb(T('link_h'))), { type: 'buttons', buttons: [{ text: T('b_copy_link'), copy_text: { text: c.link }, style: 'primary' }, { text: '🔗 Telegram', url: c.link, style: 'success' }], align: 'left' });
   return out;
 }
 function okBlocks(o, l) { // «заявка принята»: кнопка чата — внутри абзаца
@@ -187,7 +187,7 @@ function statusBlocks(o, l) { // уведомление клиенту о сме
 function payBlocks(o, l, key) { // реквизиты оплаты с кнопками «скопировать»
   const p = o.pay, T = (k, v) => rt(l, k, { id: o.id, ...v });
   if (key === 'pay_ok') return [{ type: 'heading', text: T('pay_ok_h'), size: 2 }, rp(`${T('k_order')} #${o.id} · ${T('pay_thanks')}`), ...(p ? [rkv([[T('k_sum'), fmtSum(p.amount)]])] : [])];
-  const bs = [p.phone && { text: T('b_copy_phone'), copy_text: { text: String(p.phone).slice(0, 256) } }].filter(Boolean);
+  const bs = [p.phone && { text: T('b_copy_phone'), copy_text: { text: String(p.phone).slice(0, 256) }, style: 'primary' }].filter(Boolean);
   return [{ type: 'heading', text: T(key === 'pay_upd' ? 'pay_upd_h' : 'pay_req_h'), size: 2 },
     rkv([[T('k_sum'), fmtSum(p.amount) + discTxt(p)], [T('k_bank'), p.bank], [T('k_phone'), p.phone], [T('k_holder'), p.holder]]),
     ...(p.note ? [rquote(p.note)] : []), ...(bs.length ? [{ type: 'buttons', buttons: bs, align: 'left' }] : [])];
@@ -267,7 +267,7 @@ async function editMsg(chat_id, message_id, text, reply_markup, { rich = false, 
     const ik = reply_markup?.inline_keyboard ? kbBlocks(reply_markup) : [];
     if (ik) { const r = await tg('editMessageText', { chat_id, message_id, rich_message: { blocks: [...(blocks || autoBlocks(text)), ...ik] } }); if (r.ok) return r; console.error('rich edit:', r.description || r.error); }
   }
-  return tg('editMessageText', { chat_id, message_id, parse_mode: 'HTML', text, reply_markup });
+  return tg('editMessageText', { chat_id, message_id, parse_mode: 'HTML', text, reply_markup, link_preview_options: { is_disabled: true } });
 }
 // web_app через inline-кнопку или кнопку меню передаёт initData (кнопка обычной клавиатуры — нет)
 const appBtn = (text, hash = '', style = 'primary') => ({ text, web_app: { url: WEBAPP_URL + (hash ? '/#' + hash : '') }, style });
@@ -570,7 +570,7 @@ async function attach(s, o, actor, buf, origType, name, caption, opt = {}) {
 }
 
 /* ---------- Служба поддержки (вызов оператора, тикеты, передача диалога) ---------- */
-export const SP = createSupport({ tg, send, store, getTeam, ADMIN_ID, WEBAPP_URL, getJ, putJ, esc, safeEq, getUser, ulang });
+export const SP = createSupport({ tg, send, editMsg, rich: { inl, rb, ri, rp }, store, getTeam, ADMIN_ID, WEBAPP_URL, getJ, putJ, esc, safeEq, getUser, ulang });
 
 /* ---------- Бот ---------- */
 async function summaryData(s) {
@@ -867,7 +867,7 @@ const handle = async (req) => {
     const r = {};
     r.webhook = (await tg('setWebhook', { url: `${WEBAPP_URL}/api/webhook`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] })).ok;
     r.menu = (await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'MAISONAX', web_app: { url: WEBAPP_URL } } })).ok;
-    const cm = l => ['start', 'new', 'orders', 'operator', 'lang', 'help'].map(c => ({ command: c, description: { start: { ru: 'Открыть MAISONAX', en: 'Open MAISONAX', hy: 'Բացել MAISONAX' }, new: { ru: 'Новая заявка', en: 'New request', hy: 'Նոր հայտ' }, orders: { ru: 'Мои заказы', en: 'My orders', hy: 'Իմ պատվերները' }, lang: { ru: 'Язык', en: 'Language', hy: 'Լեզու' }, help: { ru: 'Помощь', en: 'Help', hy: 'Օգնություն' }, operator: { ru: 'Вызвать оператора', en: 'Call an operator', hy: 'Կանչել օպերատոր' } }[c][l] }));
+    const cm = l => ['start', 'new', 'orders', 'operator', 'mytickets', 'lang', 'help'].map(c => ({ command: c, description: { start: { ru: 'Открыть MAISONAX', en: 'Open MAISONAX', hy: 'Բացել MAISONAX' }, new: { ru: 'Новая заявка', en: 'New request', hy: 'Նոր հայտ' }, orders: { ru: 'Мои заказы', en: 'My orders', hy: 'Իմ պատվերները' }, lang: { ru: 'Язык', en: 'Language', hy: 'Լեզու' }, help: { ru: 'Помощь', en: 'Help', hy: 'Օգնություն' }, operator: { ru: 'Вызвать оператора', en: 'Call an operator', hy: 'Կանչել օպերատոր' }, mytickets: { ru: 'Мои обращения', en: 'My requests', hy: 'Իմ դիմումները' } }[c][l] }));
     r.commands = (await tg('setMyCommands', { commands: cm('ru') })).ok;
     r.commands_en = (await tg('setMyCommands', { language_code: 'en', commands: cm('en') })).ok;
     r.commands_hy = (await tg('setMyCommands', { language_code: 'hy', commands: cm('hy') })).ok;
@@ -1555,7 +1555,11 @@ export default async (req) => {
     const uid = uidOf.get(req);
     if (uid && r.status === 200 && (r.headers.get('content-type') || '').includes('json')) { // число непрочитанных уведомлений — в заголовке ответа
       const n = ((await getJ(store(), `nt:${uid}`)) || []).filter(x => !x.read).length;
-      r = new Response(r.body, { status: 200, headers: { ...Object.fromEntries(r.headers), 'X-NT': String(n) } });
+      const h = { ...Object.fromEntries(r.headers), 'X-NT': String(n) };
+      if (req.method === 'GET' && !new URL(req.url).pathname.startsWith('/api/support/')) { // клиенту: есть ли непрочитанный ответ оператора (точка на вкладке «Поддержка»)
+        const un = await SP.unreadFor(store(), uid).catch(() => null); if (un !== null) h['X-SP'] = un ? '1' : '0';
+      }
+      r = new Response(r.body, { status: 200, headers: h });
     }
     return r;
   } catch (e) { console.error(e); await send(ADMIN_ID, ts(await ulang(store(), ADMIN_ID).catch(() => 'ru'), 'srv_err') + esc(e.message)); return json({ error: 'server' }, 500); }

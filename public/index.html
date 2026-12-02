@@ -608,6 +608,7 @@ svg.ic.fill{fill:currentColor}
 nav:has(.tab){margin:8px 14px 0;padding:3px;gap:3px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 nav .tab{padding:.46rem .6rem;border-radius:11px;border:0;background:transparent;box-shadow:none;font-size:.8rem;letter-spacing:.03em}
 nav .tab.on{background:var(--grad);color:var(--ink);box-shadow:0 4px 14px rgba(var(--a1),.3)}
+.tab.unr::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-right:7px;vertical-align:1px;box-shadow:0 0 8px var(--cyan)}
 /* компактная форма заявки */
 .fm{padding:12px;border-radius:16px}
 .fm .field{margin-bottom:8px}
@@ -1325,8 +1326,15 @@ function addTimer(fn, ms) { // цикл с переменной паузой; п
   timers.push(() => { stop = true; clearTimeout(tid); });
 }
 function clearTimers() { timers.forEach(f => f()); timers = []; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) window.__tick?.(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { window.__tick?.(); pollSp(); } });
 
+let spUnread = false; // у клиента есть непрочитанный ответ оператора — точка на вкладке «Поддержка»
+function setSpDot(v) {
+  v = !!v && tab !== 'sup'; if (v === spUnread) return; spUnread = v;
+  const b = document.querySelector('#nav .tab[data-t="sup"]'); if (!b) return;
+  b.classList.toggle('unr', v); if (v) b.setAttribute('aria-label', t('sp_tab') + ', ' + t('sp_new')); else b.removeAttribute('aria-label');
+}
+async function pollSp() { if (me?.staff || tab === 'sup') return; try { const r = await api('/support/unread'); setSpDot(r.unread); } catch {} }
 function setBell(n) { const b = $('#bellN'); if (!b) return; b.textContent = n > 9 ? '9+' : n; b.hidden = !n; }
 const IC = {
   back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>', search:'<circle cx="11" cy="11" r="6.2"/><path d="m20 20-4.2-4.2"/>',
@@ -1385,6 +1393,7 @@ async function api(path, opts = {}) {
       headers: {'Content-Type':'application/json','X-Init-Data': tg?.initData || '', ...(opts.headers||{})},
       body: opts.body ? JSON.stringify(opts.body) : undefined });
     const nt = r.headers.get('X-NT'); if (nt !== null) setBell(+nt);
+    const sp = r.headers.get('X-SP'); if (sp !== null) setSpDot(sp === '1');
     if (r.status === 401 && !expiredShown) { expiredShown = true; toast(t('expired'), 'warn', { ms: 6000 }); }
     if (!r.ok) { const j = await r.json().catch(() => ({})), er = new Error(j.error || r.status); er.reason = j.reason; throw er; }
     $('#off')?.remove();
@@ -1897,7 +1906,7 @@ function renderFile(f, box, chat) {
 const SUB = ['stats', 'team', 'bcast', 'audit', 'promos', 'auto', 'tchat'];
 function renderNav() {
   const tabs = me.staff ? [] : [['new', t('tab_new')], ['orders', t('tab_orders')], ['sup', t('sp_tab')]];
-  $('#nav').innerHTML = tabs.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('');
+  $('#nav').innerHTML = tabs.map(([k, l]) => { const u = k === 'sup' && spUnread && tab !== 'sup'; return `<button class="tab ${tab === k ? 'on' : ''}${u ? ' unr' : ''}" data-t="${k}"${u ? ` aria-label="${esc(l + ', ' + t('sp_new'))}"` : ''}>${l}</button>`; }).join('');
   $$('#nav .tab').forEach(b => b.onclick = () => go(b.dataset.t));
 }
 function initPtr(main, refresh) {
@@ -1919,11 +1928,11 @@ function initPtr(main, refresh) {
   main.__ptr = { s, m, e: e2 };
 }
 function go(x) {
-  tab = x; openId = null; clearTimers(); window.__tick = null; window.__obSent = null; window.__onVp = null; window.__back = null;
+  tab = x; if (x === 'sup') spUnread = false; openId = null; clearTimers(); if (!me.staff && x !== 'sup') addTimer(pollSp, 15000); window.__tick = null; window.__obSent = null; window.__onVp = null; window.__back = null;
   const isSub = SUB.includes(x) || (x === 'sup' && me.staff); // для сотрудников «Служба поддержки» — вложенный раздел
   $('#main').className = ''; isSub ? tg?.BackButton?.show() : tg?.BackButton?.hide(); renderNav();
   history.replaceState(null, '', location.pathname);
-  if (isSub) { $('#nav').innerHTML = '<button class="back" id="subback">' + ic('back','s') + ' ' + t('back') + '</button>'; $('#subback').onclick = () => go('orders'); }
+  if (isSub) { $('#nav').innerHTML = '<button class="ib" id="subback" type="button" aria-label="' + esc(t('back')) + '">' + ic('back') + '</button>'; $('#subback').onclick = () => go('orders'); }
   ({ new: renderForm, orders: renderList, stats: renderStats, team: renderTeam, bcast: renderBcast, audit: renderAudit, promos: renderPromos, auto: renderAuto, tchat: renderTchat, sup: renderSupport })[x](); window.__fit?.();
 }
 

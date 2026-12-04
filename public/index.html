@@ -1512,6 +1512,29 @@ html #splash,html:not([data-th]) #splash{background:
   radial-gradient(90% 140% at 100% 100%,rgba(var(--a3),.10) 0%,transparent 60%),
   linear-gradient(180deg,rgba(14,16,26,.94),rgba(6,7,12,.96)),var(--bg)}
 html #splash::before{background:none}
+/* ===== окна: по центру, затемнённый размытый фон, обводка и фон как у раскрытой карточки заказа ===== */
+.ipanel{align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(0,0,0,.72)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ip-in,.sheet .card:not(.nti),.modal .card{
+  width:100%;max-width:440px;margin:auto;max-height:84%;
+  border-radius:26px!important;border:1px solid rgba(var(--a2),.55)!important;
+  background:linear-gradient(180deg,#0e1018 0%,#0a0b12 100%)!important;
+  box-shadow:0 0 50px rgba(var(--a2),.14),0 24px 70px rgba(0,0,0,.55)!important}
+.ip-in{padding:0 16px 16px!important;animation:pop .22s ease both!important}
+.ip-h{background:#0e1018;padding-top:16px;margin-top:0}
+.sheet .card:not(.nti),.modal .card{max-height:84vh}
+.ip-in .info a,.ip-in .info button.lnk,.sheet .info a,.sheet .info button.lnk{color:var(--ico)}
+.ip-in .cpb,.sheet .cpb{background:rgba(var(--a2),.1);border-color:rgba(var(--a2),.35);color:var(--ico)}
+.ip-in .cpb svg.ic{color:var(--ico)!important;stroke:var(--ico)!important}
+.ip-in .seg button.on,.ip-in .chip.on{border-color:rgba(var(--a2),.7)}
+.ex{border-top:1px dashed rgba(var(--a2),.38)}
+.ip-in::-webkit-scrollbar{width:0}
+/* ===== пары кнопок в окнах: «Отмена» — вторичная (стекло), основная — градиент, между ними зазор ===== */
+.sheet .acts,.ipanel .acts{display:flex;gap:10px;margin-top:16px}
+.sheet .acts .btn,.ipanel .acts .btn{flex:1;width:auto;margin:0;padding-left:.8rem;padding-right:.8rem}
+.sheet .acts .btn.ghost,.ipanel .acts .btn.ghost{flex:.75}
+.btn.ghost,.btn.btn.ghost{background:rgba(255,255,255,.06)!important;background-image:none!important;animation:none!important;color:#fff!important;border:1px solid var(--bd2)!important;box-shadow:none!important}
+.btn.ghost:active{background:rgba(255,255,255,.12)!important;border-color:rgba(var(--a2),.6)!important}
+.cavt.big{box-shadow:0 0 30px rgba(var(--a2),.3)!important}
 </style>
 <script>
 /* ===== MAISONAX · сезонная система оформления =====

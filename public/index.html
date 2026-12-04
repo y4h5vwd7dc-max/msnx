@@ -930,6 +930,360 @@ body.kb #bn .paybn{display:none}
 .hg.used{animation:none;background:rgba(var(--a1),.25);box-shadow:none}.hg.used .hgi{opacity:.7;cursor:default}.hg.used .hgbox,.hg.used .hgs i{animation:none}.hg.used .hgcv b{text-decoration:line-through}
 @media (prefers-reduced-motion:reduce){.hg,.hgbox,.hgs i,.hgpill{animation:none!important}}
 </style>
+<style id="skin">
+/* ===== Оформление как на лендинге MAISONAX (только визуал: палитра/логотип те же, логика не тронута) =====
+   чёрный фон · карточки #0b0c12 с тонкой белой рамкой · скругления 28px · пилюли-кнопки · градиент cyan→indigo→violet
+   Сезонные темы продолжают работать: акцент берётся из --c1/--c2/--c3 (--grad). */
+:root{--c-card:#0b0c12;--bd:rgba(255,255,255,.09);--bd2:rgba(255,255,255,.14);--r:28px;--soft:#9aa4b6;--soft2:#c9cfdb;--ico:#8fb0ff;--bg-card:var(--c-card);--card:rgba(11,12,18,.9);--line:rgba(255,255,255,.12);--grad:linear-gradient(135deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%)}
+/* шапка */
+header{padding:12px 16px 10px;border-bottom:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.logo{letter-spacing:.2em}
+.role{font-family:var(--sans);letter-spacing:.02em;text-transform:capitalize;font-size:.76rem;font-weight:600;color:var(--soft2);background:rgba(255,255,255,.05);border:1px solid var(--bd)}
+.role::before{background:var(--c2);box-shadow:none}
+.hbtn{border-radius:999px;border:1px solid var(--bd);background:rgba(255,255,255,.05);color:#fff}
+.bn{border:2px solid #000;box-sizing:content-box}
+/* вкладки и фильтры */
+nav{gap:4px;padding:10px 16px 4px}
+nav:not(:empty){margin:8px 16px 0;padding:4px;border-radius:999px;background:rgba(11,12,18,.55);border:1px solid var(--bd)}
+nav .tab{border:0;border-radius:999px;background:transparent;color:var(--soft);font-weight:600;letter-spacing:0;font-size:.88rem;padding:.65rem .5rem}
+
+.chip,.tab:not(nav .tab){border-radius:999px;border:1px solid var(--bd);background:rgba(255,255,255,.05);color:var(--soft2);font-weight:600;letter-spacing:0}
+/* карточки */
+.card{background:var(--c-card);border:1px solid var(--bd);border-radius:var(--r);box-shadow:none;padding:18px}
+.card.order,.order{border-radius:24px}
+.order:active{border-color:rgba(var(--a2),.55)}
+.order.sel,.card.order.open{border-color:rgba(var(--a2),.55)!important;box-shadow:0 0 50px rgba(var(--a2),.14)!important}
+.card.order.open .oi{background:var(--grad);color:#050508}
+.num{font-family:var(--sans);font-weight:700;letter-spacing:0}
+.sub,.prev{color:var(--soft)}
+.prev{border-top:1px solid var(--bd)}
+.prev.new{color:var(--ico)}
+.badge{font-family:var(--sans);letter-spacing:0;font-weight:600;font-size:.72rem;background:rgba(255,255,255,.05)}
+label{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:.8rem;font-weight:600;color:var(--soft)}
+/* поля ввода */
+input,textarea,select{background:#000;border:1px solid var(--bd2);border-radius:16px;font-family:var(--sans)}
+input:focus,textarea:focus,select:focus{border-color:rgba(var(--a2),.7);box-shadow:0 0 0 3px rgba(var(--a2),.16)}
+select option{background:#0b0c12}
+/* кнопки: основная — градиент-пилюля как «Показать демо», вторичные — стеклянные */
+.btn{border-radius:999px;background:var(--grad);color:#050508;font-weight:700;letter-spacing:0;font-size:.98rem;box-shadow:0 8px 30px rgba(var(--a2),.32)}
+.btn:hover{box-shadow:0 8px 34px rgba(var(--a2),.5)}
+.btn.clip,.send .clip{background:rgba(255,255,255,.06);border:1px solid var(--bd2);color:#fff;box-shadow:none}
+.back{font-family:var(--sans);letter-spacing:0;color:var(--ico)}
+.spin{border-color:#05050880;border-top-color:#050508}
+.seg button,.tags button{border-radius:999px;border:1px solid var(--bd);background:rgba(255,255,255,.05);color:var(--soft2);font-weight:600}
+.emo button{border-radius:16px;border:1px solid var(--bd);background:rgba(255,255,255,.05)}
+/* чат */
+.me{background:var(--grad);color:#050508;border:0;border-bottom-right-radius:6px}
+.me small,.me .tk{color:rgba(5,5,8,.6)}.me .tk.rd{color:#050508}
+.them{background:var(--c-card);border:1px solid var(--bd);border-bottom-left-radius:6px}
+.msg{border-radius:20px}
+.nm{color:var(--ico)}
+.send{border-top:1px solid var(--bd)}
+.day,.dgl{font-family:var(--sans);letter-spacing:0;text-transform:none;font-weight:600;color:var(--soft);background:rgba(255,255,255,.05);border:1px solid var(--bd)}
+.fbtn{border-radius:16px;border:1px solid var(--bd);background:rgba(255,255,255,.05)}
+.quick button{border-radius:999px;border:1px solid var(--bd);background:rgba(255,255,255,.05);color:var(--soft2)}
+.quote{border-left-color:var(--c2)}.quote b{color:var(--ico)}
+.rx .r{border-color:var(--bd)}.rx .r.mine{border-color:rgba(var(--a2),.6);background:rgba(var(--a2),.16)}
+/* окна, меню, уведомления */
+.sheet,.modal,.lb{background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sheet .card,.modal .card{border-radius:32px;background:var(--c-card);border:1px solid var(--bd);box-shadow:0 0 80px rgba(var(--a2),.12)}
+.nt,.act,.mi,.mrow,.mt{border-radius:18px;border:1px solid var(--bd);background:rgba(255,255,255,.04)}
+.nt.new,.mi.st.cur{border-color:rgba(var(--a2),.55);background:rgba(var(--a2),.1)}
+.toast{background:rgba(11,12,18,.96);border:1px solid var(--bd2);box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 30px rgba(var(--a2),.15);border-radius:999px}
+.bulk{border:1px solid var(--bd2);background:rgba(11,12,18,.96);border-radius:22px}
+.pin{border-radius:18px}
+.nab{border:1px solid var(--bd);background:var(--c-card);border-radius:22px}
+.nab .ico,.fcm .fext{background:rgba(var(--a2),.16);color:var(--ico)}
+.pfs div,.exa span{border:1px solid var(--bd);background:rgba(255,255,255,.04);border-radius:18px}
+.exa span.p{background:var(--grad);color:#050508;border:0}
+.tag{border-color:var(--bd2);font-family:var(--sans)}.tag.as{color:var(--ico);border-color:rgba(var(--a2),.4)}
+.skel{border-radius:24px}
+.chk{border-color:var(--c2)}.chk.on{background:var(--grad);border-color:transparent;box-shadow:none}
+.dot{box-shadow:none;background:var(--c2)}
+.tl2 li i{background:#000}
+.info dt{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:.78rem}
+.info a,.info button.lnk{color:var(--ico)}
+.emptyx .ic{filter:none}
+.chead .cav,.mav{background:var(--grad);color:#050508}
+.det summary::after,.mi.st svg{color:var(--ico);border-color:var(--ico)}
+.dgh i{background:linear-gradient(90deg,var(--bd2),transparent)}
+.dgh em{color:var(--soft2);background:rgba(255,255,255,.05);border:1px solid var(--bd)}
+.dgl{font-size:.74rem}
+/* сотрудник и чат */
+.me .nm{color:rgba(5,5,8,.62)}.me .quote{background:rgba(5,5,8,.12);color:rgba(5,5,8,.75);border-left-color:#050508}.me .quote b{color:#050508}
+.me .fbtn{background:rgba(5,5,8,.12);border-color:rgba(5,5,8,.2);color:#050508}
+#ctl .fsc{border-radius:999px;background:var(--c-card);border:1px solid var(--bd);padding:4px}
+#ctl .chip{border-radius:999px;padding:.38rem .7rem;font-family:var(--sans)}
+#ctl .fsel{border-radius:999px}
+#sbar{border-radius:999px;background:var(--c-card);border:1px solid var(--bd2);padding:.5rem .4rem .5rem 1rem}
+#sbar b{font-family:var(--sans);color:var(--ico)}
+#sbar .e{color:var(--ico)}
+body .sp-banner{border-radius:24px;background:var(--c-card);border:1px solid var(--bd);box-shadow:none}
+body .sp-banner svg.ic{color:var(--ico)}
+body .sp-banner small,body .sp-pin{font-family:var(--sans);letter-spacing:0;text-transform:none}
+body .sp-st,body .sp-aw{font-family:var(--sans);letter-spacing:0}
+body .sp-opt,body .sp-tr,body .sp-tr2,body .sp-rate{border-radius:18px;border:1px solid var(--bd);background:rgba(255,255,255,.04)}
+body .sp-sys{border:1px solid var(--bd);background:rgba(255,255,255,.04)}
+body .sp-head,body .sp-ro{border-color:var(--bd)}
+.pinhdr{font-family:var(--sans);letter-spacing:0}
+
+/* ===== активный пункт: градиентная обводка, как у кнопки меню в шапке лендинга ===== */
+@keyframes hdrBorder{to{background-position:260% 0}}
+nav .tab.on,.chip.on,.tab.on,.seg button.on,.tags button.on,#ctl .chip.on{position:relative;isolation:isolate;border-color:transparent!important;background:rgba(255,255,255,.07)!important;color:#fff!important;box-shadow:0 0 26px rgba(var(--a2),.35)!important}
+nav .tab.on::before,.chip.on::before,.tab.on::before,.seg button.on::before,.tags button.on::before,#ctl .chip.on::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;z-index:-1;pointer-events:none;
+  background:linear-gradient(120deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:260% 100%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:hdrBorder 7s linear infinite}
+#ctl .chip.on em{background:rgba(255,255,255,.14);color:#fff}
+.chip.on svg.ic,#ctl .chip.on svg.ic{color:var(--c1)!important}
+@media (prefers-reduced-motion:reduce){nav .tab.on::before,.chip.on::before,.seg button.on::before{animation:none}}
+
+/* ===== плитки меню как карточки «возможностей» на лендинге ===== */
+.mt,.mrow{--ar:var(--a1);position:relative;overflow:hidden;isolation:isolate;border-radius:18px;border:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 55%),#0a0c13;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.mt::before,.mrow::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(150px circle at 0 0,rgba(var(--ar),.22),transparent 70%)}
+.mgrid .mt:nth-child(3n+2),.msec~.mrow:nth-of-type(3n+2){--ar:var(--a2)}
+.mgrid .mt:nth-child(3n),.msec~.mrow:nth-of-type(3n){--ar:var(--a3)}
+.mt svg.ic,.mrow svg.ic:first-child{width:36px;height:36px;padding:8px;border-radius:12px;color:rgb(var(--ar));background:linear-gradient(145deg,rgba(var(--ar),.2),rgba(var(--ar),.05));border:1px solid rgba(var(--ar),.35);box-shadow:none;filter:none}
+.mt,.mrow{font-weight:700}
+.mt:active,.mrow:active{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 55%),#0a0c13}
+
+/* ===== вторичные кнопки («Прикрепить файлы», «Применить») — как .btn-ghost на лендинге ===== */
+.btn.line,.btn.small.line{background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--bd2);box-shadow:none;font-weight:700;letter-spacing:0}
+.btn.line svg.ic{color:var(--ico)}
+.btn.line:hover,.btn.line:active{background:rgba(255,255,255,.12);border-color:rgba(var(--a2),.6);box-shadow:none}
+.fm .attrow .btn,.btn.small{padding:.62rem 1.1rem;font-size:.88rem}
+#f-papply{padding:0 1.2rem!important;height:46px}
+.chips span{border:1px solid var(--bd2);background:linear-gradient(90deg,rgba(var(--a2),.35) var(--p,0%),rgba(255,255,255,.06) var(--p,0%));color:var(--soft2)}
+.chips b{color:var(--soft)}
+
+/* ===== без свечения у кнопок ===== */
+.btn,.btn:hover,.btn:active,.btn.danger,.btn.btn.danger,.btn.line,.btn.line:hover,.btn.clip,.send button,.send .lock.on,.hbtn,.fdl,.vp,.exa span,.exa span.p,.bulk .bb button,.car-btn,
+nav .tab.on,.chip.on,.tab.on,.seg button.on,.tags button.on,#ctl .chip.on,#ctl .chip.on:hover,.tab,.chip,.seg button,.tags button,.quick button,.nab .go span,.mt,.mrow,.fab,.ib{box-shadow:none!important}
+.btn,.hbtn,.send button,.fab,.ib,.vp{filter:none!important;text-shadow:none!important}
+
+/* ===== экран загрузки в стиле лендинга ===== */
+html:not([data-th]) #splash{background:radial-gradient(120% 80% at 50% -10%,#0a1224 0%,#05060d 55%,#030409 100%)}
+#splash::before{background:radial-gradient(70vmax 70vmax at 0% -5%,rgba(var(--a1),.2),transparent 62%),radial-gradient(75vmax 75vmax at 105% 30%,rgba(124,92,255,.26),transparent 62%),radial-gradient(80vmax 80vmax at 45% 112%,rgba(40,120,255,.2),transparent 62%)}
+#splash svg{filter:none}
+#splash .sw{font-weight:700}
+#splash .ld{width:120px;height:3px;background:rgba(255,255,255,.1)}
+#splash .sx{font-family:var(--sans);letter-spacing:.2em;color:var(--soft)}
+
+/* ===== фон приложения: чёрный с индиго-свечением сверху (точки — прежние, body::after не трогаем) ===== */
+body{background:#000}
+body::before{background:radial-gradient(ellipse 90% 40% at 50% -6%,rgba(var(--a2),.2),transparent 72%),radial-gradient(520px 360px at 105% 105%,rgba(var(--a3),.08),transparent 70%)}
+
+/* ===== кнопки закрытия / назад / иконки шапки — стеклянные круги как в шапке лендинга ===== */
+.sheet .x,.ib:not(.fin),.ptr-x,#ip-x{border:1px solid var(--bd2);background:rgba(255,255,255,.06);color:#fff;box-shadow:none}
+.sheet .x:hover,.sheet .x:active,.ib:not(.fin):active{background:rgba(255,255,255,.14);border-color:rgba(var(--a2),.6)}
+.sheet .x svg.ic,.ib:not(.fin) svg.ic{color:#fff}
+.ib.fin{box-shadow:none}
+.ib.fin.unpaid{box-shadow:none}
+
+/* ===== плитки меню без градиента: плоский фон, цвет остаётся только у иконки ===== */
+.mt,.mrow{background:var(--c-card)!important;box-shadow:none!important}
+.mt::before,.mrow::before{display:none}
+.mt:active,.mrow:active{background:#10121b!important}
+.mt svg.ic,.mrow svg.ic:first-child{background:rgba(var(--ar),.12);box-shadow:none;filter:none}
+
+/* ================= ПОЛИРОВКА ДИЗАЙНА (только визуал) ================= */
+/* глубина карточек: тонкий верхний блик вместо плоской заливки */
+.card,.order,.path,.nab,.pin{background:linear-gradient(180deg,#0e1018 0%,#0a0b12 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important}
+.order{transition:border-color .2s,transform .15s}
+.order:active{transform:scale(.99)}
+/* ритм: плотнее зазор под вкладками */
+#main{scroll-padding-top:8px}
+.card{padding:18px}
+label{margin-top:2px}
+/* чат: стеклянные пузыри вместо ярких заливок */
+.me{background:linear-gradient(135deg,rgba(var(--a1),.2),rgba(var(--a3),.26));color:#fff;border:1px solid rgba(var(--a2),.38);border-bottom-right-radius:6px}
+.me small,.me .tk{color:rgba(255,255,255,.55)}.me .tk.rd{color:rgb(var(--a1))}
+.me .nm{color:rgba(255,255,255,.6)}.me .quote{background:rgba(0,0,0,.25);color:rgba(255,255,255,.8);border-left-color:rgb(var(--a1))}.me .quote b{color:#fff}
+.me .fbtn{background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.15);color:#fff}
+.them{background:#0d0f17;border:1px solid var(--bd);border-bottom-left-radius:6px}
+.msg{padding:.7rem .95rem}
+.chead{border-bottom:1px solid var(--bd);background:rgba(5,6,10,.7)}
+.chead .cav{box-shadow:none}
+.send{background:rgba(5,6,10,.7);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.send input,.send textarea{border-radius:999px;background:rgba(255,255,255,.04)}
+/* блок статуса заказа: без неона */
+.path{border-radius:22px;border-color:var(--bd);padding:14px 10px 10px}
+.path .tr i.fill{background:linear-gradient(90deg,rgb(var(--a1)),rgb(var(--a3)));box-shadow:none}
+.path .d{background:#0b0c12;border:1.5px solid rgba(255,255,255,.16)}
+.path .s.ok .d{background:#3dffa0;border-color:#3dffa0;box-shadow:none}
+.path .s.now .d{border-color:rgb(var(--a2));color:#fff;box-shadow:0 0 0 4px rgba(var(--a2),.16)}
+.path .s{font-family:var(--sans);font-weight:600;letter-spacing:0;font-size:.68rem}
+/* аватары и метки */
+.av,.oav,.card.order .av{box-shadow:none!important}
+.pinhdr.N{color:var(--soft)}
+.pinhdr{font-size:.66rem;letter-spacing:.1em}
+.sysmsg.paid span{background:rgba(61,255,160,.08);border-color:rgba(61,255,160,.35)}
+/* статус-бейджи: мягче */
+.badge{padding:.22rem .7rem}
+/* поиск и ввод — единый стиль */
+.csearch input,#q,.srch input{border-radius:999px;background:rgba(255,255,255,.04)}
+/* нижние подписи и ссылки */
+a{text-underline-offset:3px}
+.fine,.hint{color:var(--soft)}
+/* мягкая плавность появления экранов */
+@keyframes skinIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#main>*{animation:skinIn .32s ease both}
+@media (prefers-reduced-motion:reduce){#main>*{animation:none}}
+
+/* ===== окно «Защита данных»: читаемые блоки вместо сплошного текста ===== */
+.sheet h3{font-size:1.15rem;font-weight:700;letter-spacing:-.01em;margin-bottom:4px}
+.pvb{display:flex;flex-direction:column;gap:0;font-size:.86rem;line-height:1.55;color:var(--soft);max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:6px -4px 0;padding:0 4px}
+.pvb p{margin:0;padding:13px 0 13px 14px;border-top:1px solid var(--bd);position:relative}
+.pvb p:first-child{border-top:0}
+.pvb p::before{content:"";position:absolute;left:0;top:17px;bottom:17px;width:3px;border-radius:3px;background:linear-gradient(var(--c1),var(--c3));opacity:.75}
+.pvb b{display:block;color:#fff;font-size:.95rem;font-weight:700;margin-bottom:3px}
+.pvb a{color:var(--ico)}
+/* главная кнопка в окнах — белая пилюля, как основные кнопки лендинга */
+.sheet>.btn:not(.line):not(.clip):not(#pv-ok){background:#fff;color:#050508;box-shadow:none!important}
+.sheet>.btn:not(.line):not(.clip):not(#pv-ok) .spin{border-color:#05050855;border-top-color:#050508}
+
+/* иконки вместо полосок и разделителей */
+.pvb p{border-top:0;padding:12px 0 12px 56px;min-height:36px}
+.pvb p::before{left:0;top:12px;bottom:auto;width:40px;height:40px;border-radius:14px;opacity:1;background:rgba(var(--ar),.12);border:1px solid rgba(var(--ar),.35)}
+.pvb p::after{content:"";position:absolute;left:0;top:12px;width:40px;height:40px;background:rgb(var(--ar));-webkit-mask:var(--ico-m) center/22px 22px no-repeat;mask:var(--ico-m) center/22px 22px no-repeat}
+.pvb p{--ar:var(--a1)}
+.pvb p:nth-child(1){--ar:var(--a1);--ico-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath d='M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5'/%3E%3Cpath d='M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'/%3E%3C/svg%3E")}
+.pvb p:nth-child(2){--ar:var(--a2);--ico-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3C/svg%3E")}
+.pvb p:nth-child(3){--ar:var(--a1);--ico-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5'/%3E%3C/svg%3E")}
+.pvb p:nth-child(4){--ar:var(--a3);--ico-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+.pvb p:nth-child(5){--ar:var(--a2);--ico-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4'/%3E%3Cpath d='M11 12l9-9M16 7l3 3M14 9l2 2'/%3E%3C/svg%3E")}
+.pvb p{flex:none}
+
+/* подсказка «ниже есть ещё»: мягкая тень по краю, появляется только пока есть что листать + тонкий скроллбар */
+.pvb{background:
+  linear-gradient(var(--c-card) 30%,rgba(11,12,18,0)) 0 0/100% 34px no-repeat local,
+  linear-gradient(rgba(11,12,18,0),var(--c-card) 70%) 0 100%/100% 34px no-repeat local,
+  radial-gradient(farthest-side at 50% 0,rgba(var(--a2),.28),rgba(var(--a2),0)) 0 0/100% 14px no-repeat scroll,
+  radial-gradient(farthest-side at 50% 100%,rgba(var(--a2),.28),rgba(var(--a2),0)) 0 100%/100% 14px no-repeat scroll;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
+.pvb::-webkit-scrollbar{width:4px}.pvb::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:4px}
+
+/* ======================================================================
+   ДИЗАЙН v2 · «стекло + градиентные волосяные линии + живой свет»
+   Только оформление. Сезонные темы продолжают работать через --c1/--c2/--c3.
+   ====================================================================== */
+:root{--hair:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 38%,rgba(var(--a2),.28) 100%);--glass:linear-gradient(180deg,rgba(18,20,31,.92),rgba(10,11,18,.96))}
+::selection{background:rgba(var(--a2),.4)}
+:focus-visible{outline:2px solid rgba(var(--a2),.8);outline-offset:2px}
+.num,.badge,.when,time,.cnt,em{font-variant-numeric:tabular-nums}
+
+/* живой свет на фоне (классическая тема) */
+html:not([data-th]) body::before{animation:aur 24s ease-in-out infinite alternate;will-change:transform}
+
+/* шапка: тонкая светящаяся линия, как на лендинге */
+header{position:relative}
+header::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--a1),.55),rgba(var(--a3),.55),transparent);opacity:.7}
+.logo{font-weight:800}
+
+/* стеклянные карточки с градиентной рамкой-волоском */
+.card:not(.urgent):not(.vipc):not(.sel):not(.open),.path,.nab,.pin,.mt,.mrow{border:1px solid transparent!important;
+  background:var(--glass) padding-box,var(--hair) border-box!important}
+.card.order{border-radius:24px;padding:14px 16px;gap:6px}
+.order b{font-weight:700;letter-spacing:-.01em}
+.card.order:not(.urgent):not(.vipc):active{transform:scale(.985)}
+/* появление списка каскадом */
+.card.order{animation:skinIn .45s cubic-bezier(.2,.8,.2,1) both}
+.card.order:nth-of-type(2){animation-delay:.04s}.card.order:nth-of-type(3){animation-delay:.08s}.card.order:nth-of-type(4){animation-delay:.12s}.card.order:nth-of-type(5){animation-delay:.16s}.card.order:nth-of-type(n+6){animation-delay:.2s}
+
+/* бейджи статусов: точка + мягкая заливка */
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent)!important;border-color:color-mix(in srgb,currentColor 45%,transparent)!important}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.badge:has(svg)::before{display:none}
+
+/* поля: стекло вместо чёрных дыр, градиентное кольцо при фокусе */
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea,select{background:rgba(255,255,255,.035)!important;border:1px solid var(--bd2);border-radius:16px;min-height:48px;transition:border-color .2s,box-shadow .2s,background .2s}
+textarea{min-height:110px}
+input::placeholder,textarea::placeholder{color:rgba(154,164,182,.7)}
+input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{background:rgba(255,255,255,.055)!important;border-color:rgba(var(--a2),.8);box-shadow:0 0 0 4px rgba(var(--a2),.14)}
+label{margin-top:4px}
+
+/* главная кнопка: перелив градиента + отклик на нажатие */
+.btn:not(.line):not(.clip):not(.small):not(.send .btn):not(.send *){background:linear-gradient(110deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:240% 100%;animation:btnFlow 7s linear infinite;min-height:52px;transition:transform .15s}
+.btn:not(.line):not(.clip):active{transform:scale(.97)}
+@keyframes btnFlow{to{background-position:240% 0}}
+.sheet>.btn:not(.line):not(.clip):not(#pv-ok){animation:none}
+@media (prefers-reduced-motion:reduce){.btn,.card.order,html:not([data-th]) body::before{animation:none!important}}
+
+/* вкладки: мягкое стекло внутри активной */
+nav .tab.on{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04))!important}
+nav:not(:empty){border:1px solid transparent;background:linear-gradient(rgba(10,11,18,.7),rgba(10,11,18,.7)) padding-box,var(--hair) border-box}
+
+/* чат: пузыри с волосяной рамкой, плавное появление, парящая панель ввода */
+.msg{animation:msgIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.them{border:1px solid transparent;background:linear-gradient(#0e1018,#0b0c13) padding-box,linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.04)) border-box}
+.me{border:1px solid transparent;background:linear-gradient(135deg,rgba(var(--a1),.18),rgba(var(--a3),.26)) padding-box,linear-gradient(135deg,rgba(var(--a1),.7),rgba(var(--a3),.7)) border-box}
+.send{margin:0 10px 10px;border:1px solid var(--bd);border-radius:28px;background:rgba(14,16,24,.82);padding:6px}
+.send input,.send textarea{background:transparent!important;border:0;min-height:40px;box-shadow:none!important}
+.send .btn,.send button{min-height:0;animation:none}
+
+/* окна: пружинистое появление и градиентная «ручка» */
+.sheet>*{animation:sheetUp .42s cubic-bezier(.2,.9,.25,1) both}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .grab,.sheet .hd{background:linear-gradient(90deg,var(--c1),var(--c3));opacity:.55}
+.sheet .card,.sheet>div:first-of-type{background:linear-gradient(180deg,#10121b,#0a0b12);border:1px solid var(--bd2)}
+
+/* типографика: плотнее и крупнее заголовки */
+h1,h2,h3{letter-spacing:-.015em}
+.sub{line-height:1.45}
+.dgl{backdrop-filter:blur(6px)}
+/* исправление: полупрозрачные слои над рамкой — подкладываем тёмную основу */
+.me{background:linear-gradient(135deg,rgba(var(--a1),.16),rgba(var(--a3),.24)) padding-box,linear-gradient(#0a0b12,#0a0b12) padding-box,linear-gradient(135deg,rgba(var(--a1),.7),rgba(var(--a3),.7)) border-box}
+nav:not(:empty){background:linear-gradient(#0a0b12,#0a0b12) padding-box,var(--hair) border-box}
+
+/* ======================================================================
+   ДИЗАЙН v3 · цветовая кодировка статусов, глубина, зерно, аккуратные детали
+   ====================================================================== */
+/* зерно поверх фона — как у лендинга (дорогая «плёночная» фактура) */
+html::after{content:"";position:fixed;inset:0;z-index:2147;pointer-events:none;opacity:.045;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* карточки заказов: статус читается по цвету угла, без неона */
+.card.order{--st:var(--c2);box-shadow:0 14px 28px -18px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06)!important}
+.card.order:has(.badge.NEW){--st:#ffd84d}
+.card.order:has(.badge.IN_PROGRESS){--st:var(--c1)}
+.card.order:has(.badge.COMPLETED){--st:#3dffa0}
+.card.order:has(.badge.REJECTED){--st:#ff5d6c}
+.card.order:not(.urgent):not(.vipc):not(.sel):not(.open){
+  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--st) 13%,transparent),transparent 58%) padding-box,var(--glass) padding-box,var(--hair) border-box!important}
+.card.order .num{font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--st) 55%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card.order .sub{color:#8f9bb0}
+.card.order .prev{border-top:1px solid rgba(255,255,255,.07)}
+
+/* бейджи: чуть компактнее и чётче */
+.badge{font-size:.7rem;letter-spacing:.01em;padding:.2rem .62rem}
+.badge.NEW{color:#ffd84d}.badge.IN_PROGRESS{color:var(--c1)}.badge.COMPLETED{color:#3dffa0}.badge.REJECTED{color:#ff5d6c}
+
+/* форма: верхняя акцентная нить на главной карточке */
+#main .card:first-child{position:relative}
+#main>.card:first-child::before{content:"";position:absolute;left:24px;right:24px;top:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c1),var(--c3),transparent);opacity:.8}
+/* подписи полей — чище */
+label{color:#a9b3c6;font-size:.78rem;letter-spacing:.02em}
+/* кнопка отправки: внутренняя подсветка сверху — выглядит «выпуклой» */
+.btn:not(.line):not(.clip):not(.small){box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 18px -12px rgba(0,0,0,.25)!important;border-radius:18px}
+.btn.line{border-radius:999px}
+/* аватары: тонкое градиентное кольцо */
+.card.order .av,.chead .cav,.mav,.av{outline:2px solid rgba(255,255,255,.08);outline-offset:2px}
+.card.order .av.unread,.card.order.new .av{outline-color:rgba(var(--a1),.7)}
+/* разделители дней */
+.dgh em{font-weight:700;min-width:30px;text-align:center}
+/* пустые состояния и скелетоны */
+.skel{background:linear-gradient(100deg,rgba(255,255,255,.03) 30%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.03) 70%) 0 0/220% 100%;animation:shim 1.4s linear infinite}
+@keyframes shim{to{background-position:-220% 0}}
+/* переключатели: тонкая рамка и мягкий бегунок */
+.sw,.tgl,label.switch{box-shadow:none}
+/* поле поиска и фильтры */
+#ctl .chip{font-size:.8rem}
+/* плавный скролл в списках */
+#main{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}#main{scroll-behavior:auto}}
+</style>
 <script>
 /* ===== MAISONAX · сезонная система оформления =====
    Дата (+язык) → тема: палитра, фон, свечение, частицы, баннер, приветствие на splash.

@@ -315,7 +315,7 @@ export function createSupport(D) {
     if (t.status === 'waiting') return tx(l, 'st_waiting');
     if (t.status === 'active') return tx(l, t.sub === 'switched' ? 'st_switched' : 'st_connected', { n: t.assignee?.name || '—' });
     if (t.status === 'rating') return tx(l, 'st_rating');
-    return tx(l, 'st_closed') + (t.rating?.value ? ` · ⭐ ${t.rating.value}/5` : '');
+    return tx(l, 'st_closed');
   };
   const pubStaff = (t, l = 'ru') => ({
     id: t.id, num: t.num, channel: t.channel, status: t.status, sub: t.sub || null, status_text: statusText(t, l),

@@ -91,7 +91,7 @@ const SUP_CSS = `
 .sp-banner b{display:block;font-weight:800;letter-spacing:.02em}.sp-banner small{display:block;color:var(--muted);font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;margin-top:2px}
 .sp-banner .n{margin-left:auto;min-width:26px;height:26px;border-radius:13px;padding:0 8px;display:grid;place-items:center;font:800 .78rem var(--mono);background:var(--new);color:#1a1400;box-shadow:0 0 14px rgba(255,216,77,.5)}
 .sp-banner .n[hidden]{display:none}
-.sp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px}.sp-h h3{font-size:1.1rem}
+.sp-h{display:flex;align-items:center;gap:12px;margin:2px 0 14px}.sp-h h3{font-size:1.25rem;line-height:1.2;margin:0}
 .sp-fil{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;flex:none;margin-bottom:6px}
 .sp-fil .chip b{font-family:var(--mono);margin-left:5px;opacity:.85}
 .sp-t{cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;transition:border-color .2s,transform .2s}
@@ -226,7 +226,8 @@ const supHl = (s) => esc(s);
 async function supList() {
   clearTimers(); window.__tick = null; window.__back = null;
   const main = $('#main'); main.className = ''; window.__fit?.();
-  main.innerHTML = `<div class="sp-h"><h3>${t('sp_title')}</h3></div><div class="sp-fil" id="spf"></div><div class="lst" id="spl"><div class="skel"></div><div class="skel"></div></div>`;
+  main.innerHTML = `<div class="sp-h"><button class="ib" id="sp-back" type="button" aria-label="${esc(t('sp_back'))}">${ic('back')}</button><h3>${t('sp_title')}</h3></div><div class="sp-fil" id="spf"></div><div class="lst" id="spl"><div class="skel"></div><div class="skel"></div></div>`;
+  $('#sp-back').onclick = () => go('orders');
   let ver = 0, sig = '', busy = false, lastAct = Date.now(), data = null, seq = 0;
   const FIL = ['all', 'waiting', 'active', 'mine', 'closed'];
   const paint = () => {

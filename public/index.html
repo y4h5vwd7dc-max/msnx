@@ -1498,6 +1498,13 @@ nav:has(#subback){background:transparent;border-color:transparent;box-shadow:non
 .send textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.kb #app:has(main.tchat)>header,body.kb #app:has(main.tchat)>nav{display:none}
 main.tchat .chatcard{min-height:0}
+/* аватар: тонкое градиентное кольцо (как обводка кнопок); «Непрочитанные» — цвет как у «Вчера» */
+.cavt.un{box-shadow:none!important;position:relative;isolation:isolate}
+.cavt.un::before{content:"";position:absolute;inset:-3.5px;border-radius:50%;padding:1.5px;pointer-events:none;
+  background:linear-gradient(120deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:260% 100%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:hdrBorder 7s linear infinite}
+.pinhdr.N{color:var(--soft)}
 </style>
 <script>
 /* ===== MAISONAX · сезонная система оформления =====
@@ -2612,7 +2619,7 @@ async function renderList() {
       ${o.last ? `<div class="prev ${unread(o) ? 'new' : ''}">${o.last.from === 'SYSTEM' ? '' : (o.last.from === 'ADMIN' ? (staff ? t('x049') : t('o_team')) : esc(staff ? o.name : t('o_you'))) + ': '}${esc(o.last.text)}</div>` : ''}${staff && exp.has(o.id) ? exBlock(o) : ''}</button>`;
   const paint = () => {
     if (staff) {
-      $('#ctl').innerHTML = `<div class="fsc">${FIL.map(([k, l, i]) => { const n = list.filter(o => inF(o, k)).length; return `<button class="chip f-${k} ${filter === k ? 'on' : ''} ${n ? '' : 'z'}" data-f="${k}">${ic(i)}<span>${l}</span><em>${n}</em></button>`; }).join('')}</div>${write ? `<button class="fsel ${selMode ? 'on' : ''}" id="selB" aria-label="${t('x050')}" title="${t('x050')}">${ic('selbox')}</button>` : ''}`;
+      $('#ctl').innerHTML = `<div class="fsc">${FIL.map(([k, l, i]) => { const n = list.filter(o => inF(o, k)).length; return `<button class="chip f-${k} ${filter === k ? 'on' : ''} ${n ? '' : 'z'}" data-f="${k}"><span>${l}</span><em>${n}</em></button>`; }).join('')}</div>${write ? `<button class="fsel ${selMode ? 'on' : ''}" id="selB" aria-label="${t('x050')}" title="${t('x050')}">${ic('selbox')}</button>` : ''}`;
       { const sc = $('#ctl .fsc'), on = sc.querySelector('.on'), edge = () => { sc.classList.toggle('fr', sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 4); sc.classList.toggle('fl2', sc.scrollLeft > 4); }; if (on) sc.scrollLeft = Math.max(0, on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2); edge(); sc.addEventListener('scroll', edge, { passive: true }); }
       $$('#ctl [data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; paint(); });
       $('#selB')?.addEventListener('click', () => { selMode = !selMode; sel.clear(); paint(); });

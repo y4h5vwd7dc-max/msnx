@@ -1505,6 +1505,13 @@ main.tchat .chatcard{min-height:0}
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:hdrBorder 7s linear infinite}
 .pinhdr.N{color:var(--soft)}
+nav:empty{display:none}
+/* экран загрузки: тот же фон, что у шапки меню (тёмное стекло с мягкими бликами) */
+html #splash,html:not([data-th]) #splash{background:
+  radial-gradient(120% 160% at 0% 0%,rgba(var(--a2),.16) 0%,transparent 55%),
+  radial-gradient(90% 140% at 100% 100%,rgba(var(--a3),.10) 0%,transparent 60%),
+  linear-gradient(180deg,rgba(14,16,26,.94),rgba(6,7,12,.96)),var(--bg)}
+html #splash::before{background:none}
 </style>
 <script>
 /* ===== MAISONAX · сезонная система оформления =====
@@ -2508,7 +2515,7 @@ function go(x) {
   const isSub = SUB.includes(x) || (x === 'sup' && me.staff); // для сотрудников «Служба поддержки» — вложенный раздел
   $('#main').className = ''; isSub ? tg?.BackButton?.show() : tg?.BackButton?.hide(); renderNav();
   history.replaceState(null, '', location.pathname);
-  if (isSub) { $('#nav').innerHTML = '<button class="ib" id="subback" type="button" aria-label="' + esc(t('back')) + '">' + ic('back') + '</button>'; $('#subback').onclick = () => go('orders'); }
+  if (isSub && x === 'sup') $('#nav').innerHTML = ''; else if (isSub) { $('#nav').innerHTML = '<button class="ib" id="subback" type="button" aria-label="' + esc(t('back')) + '">' + ic('back') + '</button>'; $('#subback').onclick = () => go('orders'); }
   ({ new: renderForm, orders: renderList, stats: renderStats, team: renderTeam, bcast: renderBcast, audit: renderAudit, promos: renderPromos, auto: renderAuto, tchat: renderTchat, sup: renderSupport })[x](); window.__fit?.();
 }
 

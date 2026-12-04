@@ -1038,6 +1038,13 @@ nav .tab.on::before,.chip.on::before,.tab.on::before,.seg button.on::before,.tag
 .chip.on svg.ic,#ctl .chip.on svg.ic{color:var(--c1)!important}
 @media (prefers-reduced-motion:reduce){nav .tab.on::before,.chip.on::before,.seg button.on::before{animation:none}}
 
+/* ===== иконки «Как получить вращения» — как плитки иконок в меню ===== */
+.wher{--ar:var(--a1)}
+.wher:nth-child(3){--ar:var(--a2)}
+.wher:nth-child(4){--ar:var(--a3)}
+.wher .wei{width:38px;height:38px;border-radius:12px;color:rgb(var(--ar));background:linear-gradient(145deg,rgba(var(--ar),.2),rgba(var(--ar),.05));border:1px solid rgba(var(--ar),.35);box-shadow:none;filter:none}
+.wher .wei svg.ic{width:20px;height:20px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;color:inherit}
+
 /* ===== плитки меню как карточки «возможностей» на лендинге ===== */
 .mt,.mrow{--ar:var(--a1);position:relative;overflow:hidden;isolation:isolate;border-radius:18px;border:1px solid rgba(255,255,255,.09);
   background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 55%),#0a0c13;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
@@ -1340,7 +1347,34 @@ header .hbtn:hover,header .hbtn:focus-visible{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 14px rgba(var(--a1),.25);
 }
 header .hbtn:active{background:rgba(var(--a1),.12)}
-header .hbtn:focus-visible{outline:2px solid rgba(var(--a1),.7);outline-offset:2px}
+header .hbtn:focus-visible{outline:none}
+/* градиентная обводка (как у «Новая заявка» / «Мои заказы» / «Поддержка») при наведении и нажатии, толщина 1px как была */
+header .hbtn{isolation:isolate}
+header .hbtn::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:linear-gradient(120deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:260% 100%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:hdrBorder 7s linear infinite}
+header .hbtn:hover,header .hbtn:focus-visible,header .hbtn:active{border-color:transparent}
+header .hbtn:hover::before,header .hbtn:focus-visible::before,header .hbtn:active::before{opacity:1}
+@media (prefers-reduced-motion:reduce){header .hbtn::before{animation:none}}
+/* кнопки «закрыть» и «звук» в колесе — как колокольчик и меню в шапке */
+.whi{position:relative;isolation:isolate;width:36px;height:36px;border-radius:999px;padding:0;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.4);
+  transition:border-color .2s,box-shadow .2s,background .2s}
+.whi svg,.whi svg.ic{width:21px;height:21px;stroke:#fff;filter:none}
+.whi:focus-visible{outline:none}
+.whi::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:linear-gradient(120deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:260% 100%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:hdrBorder 7s linear infinite}
+.whi:hover,.whi:focus-visible,.whi:active{border-color:transparent}
+.whi:hover::before,.whi:focus-visible::before,.whi:active::before{opacity:1}
+@media (prefers-reduced-motion:reduce){.whi::before{animation:none}}
+/* карточки колеса: нейтральная тонкая обводка вместо бирюзовой — как у карточки «Мои обращения» */
+.whc2{border:1px solid rgba(255,255,255,.1);background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 55%),#0a0c13;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.whres{border-color:rgba(255,255,255,.12)}
 header .role{
   background:rgba(var(--a2),.10);border:1px solid rgba(var(--a2),.28);color:#dfe6f5;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06);

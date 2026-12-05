@@ -1177,8 +1177,11 @@ const handle = async (req) => {
   if (lm) {
     const f = await s.getWithMetadata(`file:${lm[1]}`, { type: 'arrayBuffer' });
     if (!f) return json({ error: 'not_found' }, 404);
+    if (f.metadata.ticket_id) { if (!(await SP.fileAccess(s, tu.id, f.metadata.ticket_id))) return deny(); } // файл из чата поддержки
+    else {
     const fo = await getOrder(s, f.metadata.order_id);
     if (!fo || (!staff && fo.user_id !== tu.id)) return deny();
+    }
     const exp = Date.now() + 10 * 60 * 1000;
     return json({ path: `/api/dl/${lm[1]}?e=${exp}&k=${dlSig(lm[1], exp)}`, name: f.metadata.name || 'file' });
   }
@@ -1212,8 +1215,11 @@ const handle = async (req) => {
   if (fm) {
     const f = await s.getWithMetadata(`file:${fm[1]}`, { type: 'arrayBuffer' });
     if (!f) return json({ error: 'not_found' }, 404);
+    if (f.metadata.ticket_id) { if (!(await SP.fileAccess(s, tu.id, f.metadata.ticket_id))) return deny(); } // файл из чата поддержки
+    else {
     const fo = await getOrder(s, f.metadata.order_id);
     if (!fo || (!staff && fo.user_id !== tu.id)) return deny();
+    }
     return new Response(f.data, { headers: { 'Content-Type': f.metadata.type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' } });
   }
 

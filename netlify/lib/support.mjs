@@ -76,6 +76,7 @@ const T = {
     sla_reply: '⏰ Клиент ждёт ответа уже {m} мин · #T{num}',
     wr_hint: 'Ответьте на это сообщение (reply) или включите «Отвечать здесь», чтобы писать клиенту из бота.',
     mt_h: '🧾 Мои обращения', mt_total: 'Всего обращений', mt_none: 'У вас пока нет обращений. Вызвать оператора: /operator', mt_open: '📱 Открыть все обращения', mt_more: 'и ещё {n} — в приложении',
+    guest: 'Гость', operator: 'Оператор',
   },
   en: {
     call_ok: '✅ <b>Operator requested.</b>\nTicket: <b>#T{num}</b>\n\nWrite your messages right here — they go straight to the operator and the reply arrives in this chat.\nEnd the chat: /endchat',
@@ -125,6 +126,7 @@ const T = {
     sla_reply: '⏰ A client has been waiting for a reply for {m} min · #T{num}',
     wr_hint: 'Reply to this message or enable “Reply here” to write to the client from the bot.',
     mt_h: '🧾 My requests', mt_total: 'Total requests', mt_none: 'You have no requests yet. Call an operator: /operator', mt_open: '📱 Open all requests', mt_more: '+{n} more — in the app',
+    guest: 'Guest', operator: 'Operator',
   },
   hy: {
     call_ok: '✅ <b>Օպերատորն կանչված է։</b>\nՀայտ՝ <b>#T{num}</b>\n\nԳրեք հաղորդագրությունները անմիջապես այստեղ․ դրանք կուղարկվեն օպերատորին, պատասխանը կգա այս չատում։\nԱվարտել զրույցը՝ /endchat',
@@ -143,6 +145,78 @@ const T = {
     skip: 'Բաց թողնել',
     staff_self: 'Դուք օպերատոր եք։ Հաճախորդների զրույցները «Աջակցության ծառայություն» բաժնում են։',
     mt_h: '🧾 Իմ դիմումները', mt_total: 'Ընդամենը դիմումներ', mt_none: 'Դուք դեռ դիմումներ չունեք։ Կանչել օպերատոր՝ /operator', mt_open: '📱 Բացել բոլոր դիմումները', mt_more: 'և ևս {n}՝ հավելվածում',
+    new_call: '🆘 <b>Օպերատորի կանչ</b>',
+    live: '💬 <b>Զրույց հաճախորդի հետ</b>',
+    done: '✅ <b>Զրույցն ավարտված է</b>',
+    new_msg: '💬 <b>Հաճախորդի նոր հաղորդագրություն</b>',
+    handed: '↪ <b>Ձեզ է փոխանցվել զրույց</b>',
+    chan: 'Ալիք',
+    chan_site: 'Կայք',
+    chan_bot: 'Բոտ',
+    chan_app: 'Mini App',
+    st_waiting: 'Սպասում է օպերատորի',
+    st_connected: 'Միացել է օպերատոր՝ {n}',
+    st_switched: 'Օպերատորը փոխվել է՝ {n}',
+    st_rating: 'Սպասում է հաճախորդի գնահատականին',
+    st_closed: 'Փակված է',
+    handoff: '↪ Փոխանցում՝ {a} → {b}',
+    note: 'Նշում',
+    tr_bot: 'Նամակագրություն բոտի հետ',
+    b_take: 'Վերցնել աշխատանքի',
+    b_takeover: 'Վերցնել ինձ մոտ',
+    b_tr: 'Փոխանցել',
+    b_app: '💬 Բացել զրույցը',
+    b_prof: '👤 Հաճախորդի պրոֆիլ',
+    b_close: 'Փակել',
+    b_wr: '✍️ Պատասխանել այստեղ',
+    b_yes: 'Այո, փակել',
+    b_no: 'Չեղարկել',
+    b_back: 'Հետ',
+    k_status: 'Կարգավիճակ',
+    k_client: 'Հաճախորդ',
+    k_page: 'Էջ',
+    k_hand: 'Փոխանցում',
+    k_rate: 'Գնահատական',
+    k_ticket: 'Զրույց',
+    k_wait: 'Սպասում է',
+    min: 'րոպե',
+    k_msg: '💬 Հաճախորդի հաղորդագրություն',
+    k_tr: '🤖 Նամակագրություն բոտի հետ',
+    sla_h: '⏰ Հաճախորդը սպասում է օպերատորի',
+    sla_rh: '⏰ Հաճախորդը սպասում է պատասխանի',
+    rated_h: '⭐ Հաճախորդի գնահատական',
+    rated_skip_h: '⏭ Հաճախորդը բաց թողեց գնահատումը',
+    st_h: '🎧 Աջակցության ծառայություն',
+    st_w: 'Սպասում են օպերատորի',
+    st_a: 'Ընթացքում',
+    st_m: 'Իմ զրույցները',
+    call_h: '✅ Օպերատորը կանչված է · #T{num}',
+    call_p: 'Գրեք հաղորդագրությունները անմիջապես այստեղ․ դրանք անմիջապես կուղարկվեն օպերատորին, պատասխանը կգա այս նույն զրույցում։',
+    call_hint: 'Ավարտել զրույցը՝ /endchat',
+    cb_taken: 'Արդեն միացած է՝ {n}',
+    cb_ok_take: 'Դուք միացել եք զրույցին',
+    cb_closed: 'Զրույցն արդեն փակված է',
+    cb_denied: 'Հասանելիություն չկա',
+    cb_nf: 'Դիմումը չի գտնվել',
+    cb_tr_ok: 'Փոխանցվեց՝ {n}',
+    cb_same: 'Զրույցն արդեն այս օպերատորի մոտ է',
+    cb_cl_ok: 'Զրույցը փակվեց',
+    cb_wr: 'Պատասխանի ռեժիմը միացված է',
+    cb_pick: 'Ընտրեք օպերատորին',
+    cb_noops: 'Այլ օպերատորներ չկան',
+    pick: '↪ Ում փոխանցել՝',
+    taken_over: '⚡ #T{num} զրույցը վերցրել է՝ {n}',
+    rated: '⭐ Հաճախորդի գնահատական՝ <b>{v}/5</b> · #T{num}',
+    rated_skip: '⏭ Հաճախորդը բաց թողեց գնահատումը · #T{num}',
+    cur_on: '✍️ Պատասխանի ռեժիմ․ ձեր հաղորդագրությունները գնում են հաճախորդին (#T{num})։ Դուրս գալ՝ /leave',
+    cur_off: '✅ Պատասխանի ռեժիմն անջատված է։',
+    taken_other: 'Զրույցը վարում է՝ {n}։ Փոխանցելու համար՝ «Փոխանցել» կոճակը։',
+    closed_reply: 'Զրույցն արդեն փակված է․ հաղորդագրությունը չի առաքվել։',
+    stats: '🎧 <b>Աջակցության ծառայություն</b>\n\nՍպասում են օպերատորի՝ <b>{w}</b>\nԸնթացքում՝ <b>{a}</b>\nԻմ զրույցները՝ <b>{m}</b>',
+    sla: '⏰ Հաճախորդը սպասում է օպերատորի արդեն {m} րոպե · #T{num}',
+    sla_reply: '⏰ Հաճախորդը սպասում է պատասխանի արդեն {m} րոպե · #T{num}',
+    wr_hint: 'Պատասխանեք այս հաղորդագրությանը (reply) կամ միացրեք «Պատասխանել այստեղ»՝ բոտից հաճախորդին գրելու համար։',
+    guest: 'Հյուր', operator: 'Օպերատոր',
   },
 };
 for (const l of Object.keys(T)) for (const k of ['b_take', 'b_takeover', 'b_tr', 'b_close', 'b_yes', 'b_no', 'b_back']) if (T[l][k]) T[l][k] = T[l][k].replace(/^[^\p{L}\p{N}]+/u, ''); // кнопки карточки — без эмодзи-префиксов, как у карточки заказа
@@ -150,13 +224,13 @@ const tx = (l, k, v = {}) => String((T[l]?.[k] ?? T.ru[k] ?? k)).replace(/\{(\w+
 
 /* ---------- готовые ответы оператора ({name} -> ", Имя клиента", {op} -> имя оператора) ---------- */
 const SCRIPTS = [
-  { title: 'Приветствие', ru: 'Здравствуйте{name}! Меня зовут {op}, я на связи. Чем могу помочь?', en: 'Hello{name}! My name is {op}. How can I help you?', hy: 'Բարև ձեզ{name}։ Ես {op}-ն եմ։ Ինչո՞վ կարող եմ օգնել։' },
-  { title: 'Уточнить задачу', ru: 'Расскажите, пожалуйста, чуть подробнее о вашей задаче: что хотите автоматизировать и какими инструментами пользуетесь сейчас?', en: 'Could you tell me a bit more about your task: what would you like to automate and which tools do you use now?', hy: 'Խնդրում եմ մի փոքր ավելի մանրամասն պատմեք ձեր խնդրի մասին․ ինչ եք ուզում ավտոմատացնել և ինչ գործիքներ եք օգտագործում հիմա։' },
-  { title: 'Запросить контакт', ru: 'Оставьте, пожалуйста, удобный способ связи (Telegram или телефон) — мы вернёмся с деталями.', en: 'Please leave a convenient way to reach you (Telegram or phone) and we will get back to you with details.', hy: 'Խնդրում եմ թողեք կապի հարմար եղանակ (Telegram կամ հեռախոս), և մենք կվերադառնանք մանրամասներով։' },
-  { title: 'Стоимость', ru: 'Стоимость зависит от объёма задач и интеграций. Сначала уточню детали, затем назову точную цифру и сроки.', en: 'The price depends on the scope and integrations. I will clarify the details first, then give you an exact price and timeline.', hy: 'Արժեքը կախված է խնդիրների ծավալից և ինտեգրացիաներից։ Սկզբում կճշտեմ մանրամասները, ապա կանվանեմ ճշգրիտ գումարը և ժամկետները։' },
-  { title: 'Сроки', ru: 'Сроки зависят от сложности проекта. После уточнения деталей я назову ориентир по срокам.', en: 'Timing depends on the project complexity. Once I clarify the details, I will give you an estimate.', hy: 'Ժամկետները կախված են նախագծի բարդությունից։ Մանրամասները ճշտելուց հետո կնշեմ մոտավոր ժամկետները։' },
-  { title: 'Минуту, уточняю', ru: 'Минуту, уточняю информацию и сразу отвечу.', en: 'One moment, I am checking and will reply shortly.', hy: 'Մեկ րոպե, ճշտում եմ և շուտով կպատասխանեմ։' },
-  { title: 'Завершение', ru: 'Спасибо за обращение{name}! Если появятся вопросы — пишите, мы на связи.', en: 'Thank you for contacting us{name}! If you have more questions, feel free to write.', hy: 'Շնորհակալություն դիմելու համար{name}։ Հարցերի դեպքում գրեք, մենք կապի մեջ ենք։' },
+  { title: 'Приветствие', title_en: 'Greeting', title_hy: 'Ողջույն', ru: 'Здравствуйте{name}! Меня зовут {op}, я на связи. Чем могу помочь?', en: 'Hello{name}! My name is {op}. How can I help you?', hy: 'Բարև ձեզ{name}։ Ես {op}-ն եմ։ Ինչո՞վ կարող եմ օգնել։' },
+  { title: 'Уточнить задачу', title_en: 'Clarify the task', title_hy: 'Հստակեցնել խնդիրը', ru: 'Расскажите, пожалуйста, чуть подробнее о вашей задаче: что хотите автоматизировать и какими инструментами пользуетесь сейчас?', en: 'Could you tell me a bit more about your task: what would you like to automate and which tools do you use now?', hy: 'Խնդրում եմ մի փոքր ավելի մանրամասն պատմեք ձեր խնդրի մասին․ ինչ եք ուզում ավտոմատացնել և ինչ գործիքներ եք օգտագործում հիմա։' },
+  { title: 'Запросить контакт', title_en: 'Ask for contact', title_hy: 'Խնդրել կոնտակտ', ru: 'Оставьте, пожалуйста, удобный способ связи (Telegram или телефон) — мы вернёмся с деталями.', en: 'Please leave a convenient way to reach you (Telegram or phone) and we will get back to you with details.', hy: 'Խնդրում եմ թողեք կապի հարմար եղանակ (Telegram կամ հեռախոս), և մենք կվերադառնանք մանրամասներով։' },
+  { title: 'Стоимость', title_en: 'Pricing', title_hy: 'Արժեք', ru: 'Стоимость зависит от объёма задач и интеграций. Сначала уточню детали, затем назову точную цифру и сроки.', en: 'The price depends on the scope and integrations. I will clarify the details first, then give you an exact price and timeline.', hy: 'Արժեքը կախված է խնդիրների ծավալից և ինտեգրացիաներից։ Սկզբում կճշտեմ մանրամասները, ապա կանվանեմ ճշգրիտ գումարը և ժամկետները։' },
+  { title: 'Сроки', title_en: 'Timeline', title_hy: 'Ժամկետներ', ru: 'Сроки зависят от сложности проекта. После уточнения деталей я назову ориентир по срокам.', en: 'Timing depends on the project complexity. Once I clarify the details, I will give you an estimate.', hy: 'Ժամկետները կախված են նախագծի բարդությունից։ Մանրամասները ճշտելուց հետո կնշեմ մոտավոր ժամկետները։' },
+  { title: 'Минуту, уточняю', title_en: 'One moment', title_hy: 'Մեկ րոպե', ru: 'Минуту, уточняю информацию и сразу отвечу.', en: 'One moment, I am checking and will reply shortly.', hy: 'Մեկ րոպե, ճշտում եմ և շուտով կպատասխանեմ։' },
+  { title: 'Завершение', title_en: 'Wrap-up', title_hy: 'Ավարտ', ru: 'Спасибо за обращение{name}! Если появятся вопросы — пишите, мы на связи.', en: 'Thank you for contacting us{name}! If you have more questions, feel free to write.', hy: 'Շնորհակալություն դիմելու համար{name}։ Հարցերի դեպքում գրեք, մենք կապի մեջ ենք։' },
 ];
 const fillScript = (txt, name, op) => txt.replace(/\{name\}/g, name && name !== 'Гость' ? ', ' + name : '').replace(/\{op\}/g, op || 'оператор');
 
@@ -169,6 +243,11 @@ const cleanTid = (s) => (typeof s === 'string' && /^[a-z0-9]{6,16}$/.test(s) ? s
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
 const pad16 = (id) => String(id).padStart(16, '0');
 const OPEN = new Set(['waiting', 'active', 'rating']);
+// файлы в чате поддержки: те же лимит и типы, что в чате заказа (остальные типы отдаются как скачиваемый файл)
+const MAX_FILE = 5 * 1024 * 1024;
+const SAFE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime', 'audio/mpeg', 'audio/ogg', 'audio/mp4', 'audio/webm', 'application/pdf']);
+const cleanName = (n) => String(n || 'file').replace(/[\u0000-\u001f\u007f"\\/]/g, '').trim().slice(0, 100) || 'file';
+const lastText = (text, file) => (text ? text.slice(0, 200) : file ? '📎 ' + file.name : '');
 const live = (t) => t && (t.status === 'waiting' || t.status === 'active');
 
 const K = {
@@ -284,6 +363,19 @@ export function createSupport(D) {
   }
   const logEv = (t, e) => { (t.log ||= []).push({ at: Date.now(), ...e }); if (t.log.length > 30) t.log.splice(0, t.log.length - 30); };
 
+  // сохраняет вложение и возвращает его описание для сообщения (доступ к файлу проверяется по тикету: fileAccess)
+  async function saveFile(s, tid, f) {
+    const type = SAFE_TYPES.has(f.type) ? f.type : 'application/octet-stream', name = cleanName(f.name), fid = crypto.randomBytes(12).toString('hex');
+    await s.set(`file:${fid}`, f.buf, { metadata: { type, name, ticket_id: tid } });
+    return { id: fid, name, type, size: f.buf.byteLength };
+  }
+  // может ли пользователь видеть файл обращения: оператор или сам клиент
+  async function fileAccess(s, uid, tid) {
+    if (!cleanTid(tid)) return false;
+    if (await opOf(s, uid)) return true;
+    const t = await getT(s, tid);
+    return !!t && Number(t.client?.uid) === Number(uid);
+  }
   async function addMsg(s, tid, m) {
     const id = Date.now() * 10 + crypto.randomInt(10);
     const rec = { id, tid, ts: Date.now(), ...m };
@@ -319,7 +411,7 @@ export function createSupport(D) {
   };
   const pubStaff = (t, l = 'ru') => ({
     id: t.id, num: t.num, channel: t.channel, status: t.status, sub: t.sub || null, status_text: statusText(t, l),
-    client: { name: t.client.name, username: t.client.username || null, lang: t.client.lang, uid: t.client.uid || null },
+    client: { name: guestName(t.client.name, l), username: t.client.username || null, lang: t.client.lang, uid: t.client.uid || null },
     page: t.page || '', assignee: t.assignee || null, handoff: t.handoff || null, last: t.last || null, awaiting: !!t.awaiting,
     transcript: t.transcript || [], created_at: t.created_at, updated_at: t.updated_at, claimed_at: t.claimed_at || null, rating: t.rating || null, rev: t.rev || 0,
   });
@@ -339,7 +431,7 @@ export function createSupport(D) {
     rating: t.rating ? { value: t.rating.value ?? null, comment: t.rating.comment || '' } : null,
   });
   const pubMsg = (m, staff, l) => ({
-    id: m.id, from: m.from, kind: m.kind || null, text: m.text || '', op: m.op || null, ts: m.ts, cid: m.cid || null,
+    id: m.id, from: m.from, kind: m.kind || null, text: m.text || '', op: m.op || null, ts: m.ts, cid: m.cid || null, file: m.file || null,
     ...(staff && m.internal ? { internal: true } : {}), ...(staff && m.opId ? { opId: m.opId } : {}),
   });
 
@@ -347,8 +439,9 @@ export function createSupport(D) {
     if (t.last?.text) return t.last.text;
     return '';
   };
-  const clientLink = (t) => {
-    const n = esc(t.client.name || '—');
+  const guestName = (n, l) => (n === 'Гость' ? tx(l, 'guest') : n);
+  const clientLink = (t, l = 'ru') => {
+    const n = esc(guestName(t.client.name, l) || '—');
     if (t.client.username) return `<b>${n}</b> · @${esc(t.client.username)}`;
     if (t.client.uid) return `<a href="tg://user?id=${t.client.uid}">${n}</a>`;
     return `<b>${n}</b>`;
@@ -367,7 +460,7 @@ export function createSupport(D) {
 
   // Запасной текстовый вариант (если Telegram не примет rich-сообщение)
   function cardText(t, l, head) {
-    const lines = [`${headOf(t, l, head)} · #T${t.num}`, `👤 ${clientLink(t)}`, `🔗 ${tx(l, 'chan')}: ${tx(l, 'chan_' + t.channel)} · 🌐 ${String(t.client.lang || 'ru').toUpperCase()}`];
+    const lines = [`${headOf(t, l, head)} · #T${t.num}`, `👤 ${clientLink(t, l)}`, `🔗 ${tx(l, 'chan')}: ${tx(l, 'chan_' + t.channel)} · 🌐 ${String(t.client.lang || 'ru').toUpperCase()}`];
     if (t.page) lines.push(`📄 ${esc(t.page.slice(0, 120))}`);
     const sn = snippet(t);
     if (sn) lines.push('', `💬 «${md(sn.slice(0, 500))}»`);
@@ -385,7 +478,7 @@ export function createSupport(D) {
     const out = [H2(`${h} · #T${t.num}`), rp(ri(`${CH_EM[t.channel] || '🔗'} ${tx(l, 'chan_' + t.channel)} · ${String(t.client.lang || 'ru').toUpperCase()}`))];
     out.push(kv([
       [tx(l, 'k_status'), `${ST_EM[t.status] || '⚪'} ${statusText(t, l)}`],
-      [tx(l, 'k_client'), un ? [t.client.name || '—', ' · ', { type: 'url', url: `https://t.me/${un}`, text: `@${un}` }] : (t.client.name || '—')],
+      [tx(l, 'k_client'), un ? [guestName(t.client.name, l) || '—', ' · ', { type: 'url', url: `https://t.me/${un}`, text: `@${un}` }] : (guestName(t.client.name, l) || '—')],
       [tx(l, 'k_page'), !page ? '' : isUrl(page) ? { type: 'url', url: page, text: page.replace(/^https?:\/\//, '').slice(0, 60) } : page],
       t.handoff && t.status === 'active' ? [tx(l, 'k_hand'), `${t.handoff.from || '—'} → ${t.assignee?.name || '—'}`] : null,
       t.rating?.value ? [tx(l, 'k_rate'), stars(t.rating.value)] : null,
@@ -490,28 +583,29 @@ export function createSupport(D) {
   }
 
   /* ===================== ядро: сообщения клиента ===================== */
-  async function clientSay(s, tid, text, cid) {
+  async function clientSay(s, tid, text, cid, file) {
     text = cleanTxt(text, 1000);
-    if (!text) return { ok: false, error: 'empty' };
+    if (!text && !file) return { ok: false, error: 'empty' };
     if (cid) { const ex = await getJ(s, K.cid(tid, cid)); if (ex) return { ok: true, id: ex.id, dup: true }; }
     const now = Date.now();
     const res = await mutate(s, tid, (t) => {
       if (!live(t)) return { error: 'state', state: t.status };
-      t.last = { at: now, from: 'client', text: text.slice(0, 200) }; t.awaiting = true; t.cn = (t.cn || 0) + 1; t.notif ||= {};
-      if (!t.topic) t.topic = cleanLine(text, 120);
+      t.last = { at: now, from: 'client', text: lastText(text, file) }; t.awaiting = true; t.cn = (t.cn || 0) + 1; t.notif ||= {};
+      if (!t.topic && text) t.topic = cleanLine(text, 120);
       const rcpt = t.assignee ? [...new Set([t.assignee.id, ADMIN_ID])] : null, notify = [];
       const ids = rcpt || [-1]; // -1: «все операторы», троттлинг общий
       for (const id of ids) if (now - (t.notif[id] || 0) > 30000) { t.notif[id] = now; notify.push(id); }
       return { notify, all: !t.assignee };
     });
     if (!res.ok) return res;
-    const rec = await addMsg(s, tid, { from: 'client', text, cid: cid || undefined });
+    const att = file ? await saveFile(s, tid, file) : null;
+    const rec = await addMsg(s, tid, { from: 'client', text, cid: cid || undefined, ...(att ? { file: att } : {}) });
     if (cid) await putJ(s, K.cid(tid, cid), { id: rec.id });
     if (res.notify.length) {
       const ops = await operators(s);
       await notifyClientMsg(s, res.t, res.all ? ops.map((o) => o.id) : res.notify);
     }
-    return { ok: true, id: rec.id, t: res.t };
+    return { ok: true, id: rec.id, msg: rec, t: res.t };
   }
 
   /* ===================== ядро: оператор ===================== */
@@ -574,9 +668,9 @@ export function createSupport(D) {
     return { ...res, target };
   }
 
-  async function operatorReply(s, tid, actor, text, cid) {
+  async function operatorReply(s, tid, actor, text, cid, file) {
     text = cleanTxt(text, 4000);
-    if (!text) return { ok: false, error: 'empty' };
+    if (!text && !file) return { ok: false, error: 'empty' };
     if (cid) { const ex = await getJ(s, K.cid(tid, cid)); if (ex) return { ok: true, id: ex.id, dup: true }; }
     const now = Date.now();
     const res = await mutate(s, tid, (t) => {
@@ -584,12 +678,13 @@ export function createSupport(D) {
       let claimed = false;
       if (t.assignee && t.assignee.id !== actor.id) return { error: 'taken', by: t.assignee };
       if (!t.assignee) { t.assignee = { id: actor.id, name: actor.name }; t.status = 'active'; t.sub = 'connected'; t.claimed_at = now; claimed = true; logEv(t, { action: 'take', uid: actor.id, name: actor.name }); }
-      t.last = { at: now, from: 'operator', text: text.slice(0, 200) }; t.awaiting = false; t.sla_msg = 0; if (!t.first_reply_at) t.first_reply_at = now;
+      t.last = { at: now, from: 'operator', text: lastText(text, file) }; t.awaiting = false; t.sla_msg = 0; if (!t.first_reply_at) t.first_reply_at = now;
       return { claimed };
     });
     if (!res.ok) return res;
     if (res.claimed) { await announce(s, res.t, 'connected', actor.name); await refreshCards(s, res.t); }
-    const rec = await addMsg(s, tid, { from: 'operator', text, op: actor.name, opId: actor.id, cid: cid || undefined });
+    const att = file ? await saveFile(s, tid, file) : null;
+    const rec = await addMsg(s, tid, { from: 'operator', text, op: actor.name, opId: actor.id, cid: cid || undefined, ...(att ? { file: att } : {}) });
     if (cid) await putJ(s, K.cid(tid, cid), { id: rec.id });
     await deliverToClient(s, res.t, rec);
     return { ok: true, id: rec.id, msg: rec, t: res.t };
@@ -598,8 +693,9 @@ export function createSupport(D) {
     if (!t.client.uid) return;
     if (t.channel === 'app') { const seen = await getJ(s, K.seen(t.id)); if (seen && Date.now() - seen < 25000) return; }
     const l = clientLang(t);
-    const blocks = [rp(rb(`👤 ${msg.op || 'Оператор'}`)), ...String(msg.text).split('\n').filter((x) => x.trim()).map((x) => rp(x))];
-    await say(t.client.uid, tx(l, 'op_says', { n: esc(msg.op || 'Оператор'), text: esc(msg.text) }), t.channel === 'app' ? { inline_keyboard: [[{ text: tx(l, 'open_app'), web_app: { url: `${WEBAPP_URL}/#support` }, style: 'primary' }]] } : undefined, blocks);
+    const shown = [msg.text, msg.file ? '📎 ' + msg.file.name : ''].filter(Boolean).join('\n');
+    const blocks = [rp(rb(`👤 ${msg.op || tx(l, 'operator')}`)), ...shown.split('\n').filter((x) => x.trim()).map((x) => rp(x))];
+    await say(t.client.uid, tx(l, 'op_says', { n: esc(msg.op || tx(l, 'operator')), text: esc(shown) }), t.channel === 'app' ? { inline_keyboard: [[{ text: tx(l, 'open_app'), web_app: { url: `${WEBAPP_URL}/#support` }, style: 'primary' }]] } : undefined, blocks);
   }
 
   /* ===================== ядро: закрытие и оценка ===================== */
@@ -653,7 +749,7 @@ export function createSupport(D) {
     const ops = await operators(s), rcpt = ops.filter((o) => o.id === t.assignee?.id || o.role === 'founder');
     await Promise.all(rcpt.map(async (op) => {
       const l = await ulang(s, op.id);
-      const rb2 = [H2(tx(l, skip ? 'rated_skip_h' : 'rated_h')), kv([[tx(l, 'k_ticket'), `#T${t.num}`], [tx(l, 'k_client'), t.client.name || '—'], !skip && [tx(l, 'k_rate'), stars(v)]])];
+      const rb2 = [H2(tx(l, skip ? 'rated_skip_h' : 'rated_h')), kv([[tx(l, 'k_ticket'), `#T${t.num}`], [tx(l, 'k_client'), guestName(t.client.name, l) || '—'], !skip && [tx(l, 'k_rate'), stars(v)]])];
       if (t.rating.comment) rb2.push(quote([t.rating.comment]));
       await say(op.id, (skip ? tx(l, 'rated_skip', { num: t.num }) : tx(l, 'rated', { v, num: t.num })) + (t.rating.comment ? `\n💬 ${esc(t.rating.comment)}` : ''), undefined, rb2);
     }));
@@ -817,9 +913,20 @@ export function createSupport(D) {
   }
 
   /* ===================== API для Mini App (требует проверенный initData) ===================== */
-  const ERR = { forbidden: 403, nf: 404, taken: 409, closed: 409, state: 409, same: 409, target: 400, empty: 400, rating: 400, rate: 429, invalid: 400 };
+  const ERR = { forbidden: 403, nf: 404, taken: 409, closed: 409, state: 409, same: 409, target: 400, empty: 400, rating: 400, rate: 429, invalid: 400, size: 413 };
   const fail = (r) => J({ ok: false, error: r.error || 'invalid', ...(r.by ? { by: r.by } : {}), ...(r.state ? { state: r.state } : {}) }, ERR[r.error] || 400);
 
+  // тело запроса — сам файл; имя, тип, подпись и id отправки — в заголовках (так же, как в чате заказа)
+  async function readUpload(req) {
+    if (Number(req.headers.get('content-length')) > MAX_FILE + 2048) return { error: 'size' };
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > MAX_FILE) return { error: 'size' };
+    const dec = (h) => { try { return decodeURIComponent(req.headers.get(h) || ''); } catch { return ''; } };
+    return {
+      buf, name: cleanName(dec('x-file-name')), type: cleanLine(req.headers.get('x-file-type'), 100).toLowerCase() || 'application/octet-stream',
+      caption: cleanTxt(dec('x-caption'), 1000), cid: cleanLine(req.headers.get('x-cid'), 40),
+    };
+  }
   async function api(req, path, { tu, s, body, url }) {
     const sub = path.replace(/^\/support/, '') || '/', M = req.method;
     const op = await opOf(s, tu.id), l = await ulang(s, tu.id);
@@ -835,19 +942,26 @@ export function createSupport(D) {
         return J({ ok: true, v, me: { id: op.id, name: op.name, role: op.role }, ...r });
       }
       if (sub === '/operators' && M === 'GET') return J({ ok: true, list: await operators(s) });
-      const m = sub.match(/^\/tickets\/([a-z0-9]{6,16})(?:\/(take|reply|transfer|close))?$/);
+      const m = sub.match(/^\/tickets\/([a-z0-9]{6,16})(?:\/(take|reply|transfer|close|upload))?$/);
       if (m) {
         const tid = m[1], act = m[2];
         if (!act && M === 'GET') {
           const t = await getT(s, tid); if (!t) return fail({ error: 'nf' });
           const v = await waitVer(s, K.v(tid), url.searchParams.get('v'), num('wait'));
           const fr = (await getT(s, tid)) || t, msgs = await msgsAfter(s, tid, num('after'), true);
-          const quick = SCRIPTS.map((x) => ({ title: x.title, text: fillScript(x[clientLang(fr)] || x.ru, fr.client.name, op.name) }));
+          const quick = SCRIPTS.map((x) => ({ title: x['title_' + l] || x.title, text: fillScript(x[clientLang(fr)] || x.ru, fr.client.name, op.name) }));
           return J({ ok: true, v, t: pubStaff(fr, l), msgs: msgs.map((x) => pubMsg(x, true)), quick, me: { id: op.id, name: op.name, role: op.role } });
         }
         if (M !== 'POST') return J({ ok: false, error: 'method' }, 405);
         if (act === 'take') { const r = await take(s, tid, op, { force: body.force === true }); return r.ok ? J({ ok: true, t: pubStaff(r.t, l), noop: !!r.noop }) : fail(r); }
         if (act === 'reply') { const r = await operatorReply(s, tid, op, body.text, cleanLine(body.cid, 40)); return r.ok ? J({ ok: true, msg: r.msg ? pubMsg(r.msg, true) : null, id: r.id, dup: !!r.dup }) : fail(r); }
+        if (act === 'upload') {
+          const f = await readUpload(req); if (f.error) return fail(f);
+          const t0 = await getT(s, tid); if (!t0) return fail({ error: 'nf' });
+          if (t0.channel !== 'app') return fail({ error: 'invalid' }); // клиенту бота/сайта файл не доставить — только текст
+          const r = await operatorReply(s, tid, op, f.caption, f.cid, f);
+          return r.ok ? J({ ok: true, msg: r.msg ? pubMsg(r.msg, true) : null, id: r.id, dup: !!r.dup }) : fail(r);
+        }
         if (act === 'transfer') { const r = await transfer(s, tid, op, body.to, body.note); return r.ok ? J({ ok: true, t: pubStaff(r.t, l) }) : fail(r); }
         if (act === 'close') { const r = await closeTicket(s, tid, { op }); return r.ok ? J({ ok: true, t: pubStaff(r.t, l) }) : fail(r); }
       }
@@ -916,6 +1030,15 @@ export function createSupport(D) {
       if (!(await hit(s, 'm:' + uid, 500, 20, 60000))) return fail({ error: 'rate' });
       const r = await clientSay(s, t.id, body.text, cid);
       return r.ok ? J({ ok: true, id: r.id }) : fail(r);
+    }
+    if (sub === '/upload' && M === 'POST') {
+      if (!t) return fail({ error: 'state', state: 'none' });
+      const f = await readUpload(req); if (f.error) return fail(f);
+      const dup = f.cid ? await getJ(s, K.cid(t.id, f.cid)) : null;
+      if (dup) return J({ ok: true, id: dup.id, dup: true });
+      if (!(await hit(s, 'u:' + uid, 1000, 10, 60000))) return fail({ error: 'rate' });
+      const r = await clientSay(s, t.id, f.caption, f.cid, f);
+      return r.ok ? J({ ok: true, id: r.id, msg: pubMsg(r.msg, false) }) : fail(r);
     }
     if (sub === '/close') { if (!t) return J({ ok: true }); const r = await closeTicket(s, t.id, { client: true }); return r.ok ? J({ ok: true, ticket: pubClient(r.t) }) : fail(r); }
     if (sub === '/rate') {
@@ -1014,5 +1137,5 @@ export function createSupport(D) {
     return out;
   }
 
-  return { api, site, unreadFor, onBotMessage, onCallback, callFromCallback, cron, operators, opOf, roleName, openTickets, isSupportCb: (d) => typeof d === 'string' && d.startsWith('sp:') };
+  return { api, site, fileAccess, unreadFor, onBotMessage, onCallback, callFromCallback, cron, operators, opOf, roleName, openTickets, isSupportCb: (d) => typeof d === 'string' && d.startsWith('sp:') };
 }

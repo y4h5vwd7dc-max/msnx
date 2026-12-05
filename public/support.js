@@ -81,6 +81,60 @@ const SUP_TX = {
     sp_h_ref: '#T{n} դիմման վերաբերյալ՝ ', sp_h_copied: '{n}-ը պատճենվեց', sp_h_created: '#T{n} դիմումը ստեղծվեց',
     sp_h_err: 'Չհաջողվեց բեռնել դիմումները', sp_h_nf: 'Դիմումը չի գտնվել', sp_h_retry: 'Կրկնել',
     sp_i_num: 'Համար', sp_i_taken: 'Ընդունվել է աշխատանքի', sp_i_closed: 'Ավարտվել է', sp_i_rate_my: 'Ձեր գնահատականը', sp_i_msgs: 'Հաղորդագրություններ',
+    sp_title: 'Աջակցության ծառայություն',
+    sp_f_all: 'Բոլորը',
+    sp_f_waiting: 'Սպասում են օպերատորի',
+    sp_f_active: 'Ընթացքում',
+    sp_f_mine: 'Իմները',
+    sp_f_closed: 'Փակվածները',
+    sp_empty: 'Այստեղ դեռ դատարկ է',
+    sp_empty_w: 'Հերթում հաճախորդներ չկան',
+    sp_chan_site: 'Կայք',
+    sp_chan_bot: 'Բոտ',
+    sp_chan_app: 'Mini App',
+    sp_take: 'Վերցնել աշխատանքի',
+    sp_takeover: 'Վերցնել ինձ մոտ',
+    sp_transfer: 'Փոխանցել',
+    sp_close: 'Փակել',
+    sp_locked: 'Զրույցը վարում է՝ {n}',
+    sp_locked_note: 'Դուք տեսնում եք նամակագրությունը, սակայն պատասխանել կարող է միայն՝ {n}։ Զրույցը փոխանցել կարող է նա ինքը կամ հիմնադիրը։',
+    sp_ph: 'Պատասխան հաճախորդին…',
+    sp_quick: 'Արագ պատասխաններ',
+    sp_bot_tr: 'Հաճախորդի նամակագրությունը բոտի հետ',
+    sp_tr_title: 'Փոխանցել զրույցը',
+    sp_tr_to: 'Ում փոխանցել',
+    sp_tr_note: 'Նշում նոր օպերատորի համար (հաճախորդը չի տեսնի)',
+    sp_tr_go: 'Փոխանցել',
+    sp_tr_none: 'Այլ օպերատորներ չկան',
+    sp_close_q: 'Փակե՞լ զրույցը։ Հաճախորդին կառաջարկվի գնահատել աջակցությունը։',
+    sp_close_go: 'Փակել զրույցը',
+    sp_e_taken: 'Զրույցն արդեն վարում է՝ {n}',
+    sp_e_closed: 'Զրույցն արդեն փակված է',
+    sp_e_same: 'Զրույցն արդեն այս օպերատորի մոտ է',
+    sp_e_gen: 'Չհաջողվեց։ Փորձեք կրկին',
+    sp_ok_take: 'Դուք միացել եք զրույցին',
+    sp_ok_tr: 'Զրույցը փոխանցվեց՝ {n}',
+    sp_ok_close: 'Զրույցը փակվեց',
+    sp_back: 'Ցանկին',
+    sp_await: 'սպասում է պատասխանի',
+    sp_banner_w: 'սպասում են՝ {n}',
+    sp_banner_a: 'իմները՝ {n}',
+    sp_rating: 'Գնահատական՝ {v}/5',
+    sp_sys_hand: 'Փոխանցում',
+    sp_i_client: 'Հաճախորդ',
+    sp_i_chan: 'Ալիք',
+    sp_i_page: 'Էջ',
+    sp_i_op: 'Օպերատոր',
+    sp_i_created: 'Ստեղծվել է',
+    sp_i_rate: 'Գնահատական',
+    sp_i_hand: 'Փոխանցում',
+    sp_i_st: 'Կարգավիճակ',
+    sp_nab_w: 'Հաճախորդը սպասում է օպերատորի',
+    sp_nab_wc: 'Օպերատորը շուտով կմիանա',
+    sp_nab_a: 'Հաճախորդը սպասում է պատասխանի',
+    sp_ip_t: 'Զրույց',
+    sp_you: 'Դուք',
+    sp_note: 'Նշում',
   },
 };
 
@@ -264,8 +318,30 @@ async function supList() {
 }
 
 /* ================= ПЕРЕПИСКА (общий механизм для сотрудника и клиента) ================= */
+// отправка файла в чат поддержки: проценты, отмена, защита от «зависания» сети — как uploadFile в чате заказа
+function supUploadFile(url, f, extra = {}, onProgress, ctl) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest(); let failed = false, stall = 0;
+    x.open('POST', '/api' + url);
+    x.setRequestHeader('X-Init-Data', tg?.initData || ''); x.setRequestHeader('X-File-Name', encodeURIComponent(f.name)); x.setRequestHeader('X-File-Type', f.type || 'application/octet-stream');
+    x.setRequestHeader('Content-Type', 'application/octet-stream'); // сервер читает тело как файл, даже если это .json
+    for (const [k, v] of Object.entries(extra)) x.setRequestHeader(k, v);
+    const fail = () => { failed = true; x.abort(); };
+    const arm = () => { clearTimeout(stall); stall = setTimeout(fail, 20000); };
+    const done = () => { clearTimeout(stall); window.removeEventListener('offline', fail); };
+    window.addEventListener('offline', fail); arm();
+    x.upload.onprogress = (e) => { arm(); if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100)); };
+    x.onload = () => { done(); resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, json: async () => JSON.parse(x.responseText || 'null') }); };
+    x.onerror = x.ontimeout = () => { done(); reject(new Error('network')); };
+    x.onabort = () => { done(); reject(failed ? new Error('network') : Object.assign(new Error('cancelled'), { cancelled: true })); };
+    x.timeout = 120000; if (ctl) ctl.abort = () => x.abort();
+    x.send(f);
+  });
+}
+const supClip = () => `<button class="btn clip" id="clip" type="button" aria-label="${esc(t('c_attach'))}">${ic('clip')}</button><input type="file" id="file" hidden>`;
+
 function supConv(o) {
-  // o: { url(after, v, wait), post(text, cid) -> Promise, mine(m) -> bool, onData(r), canSend() -> bool }
+  // o: { url(after, v, wait), post(text, cid) -> Promise, mine(m) -> bool, onData(r), canSend() -> bool, uploadUrl — адрес отправки файлов }
   const chat = $('#chat'), seen = new Set(), pend = new Map();
   let last = 0, ver = 0, busy = false, lastAct = Date.now(), lastDay = '', stop = false, grp = null;
   const fab = $('#fab'), syncFab = () => { if (fab) fab.hidden = chat.dataset.stick === '1'; };
@@ -286,9 +362,14 @@ function supConv(o) {
       const mine = o.mine(m), key = (mine ? 'me' : 'them') + ':' + (m.from === 'client' ? 'c' : (m.opId || m.op || 'o')), g = grp && grp.key === key && m.ts - grp.ts < 120000;
       grp = { key, ts: m.ts };
       el.className = 'msg ' + (mine ? 'me' : 'them') + (g ? ' g' : ''); el.dataset.id = m.id;
-      el.innerHTML = (mine || !m.op && m.from === 'client' && !o.showClient ? '' : `<div class="nm">${esc(m.from === 'client' ? o.clientName || '' : m.op || '')}</div>`) + supHl(m.text) + `<small>${hm(m.ts)}</small>`;
+      el.dataset.s = key; el.dataset.at = m.ts;
+      el.innerHTML = (mine || !m.op && m.from === 'client' && !o.showClient ? '' : `<div class="nm">${esc(m.from === 'client' ? o.clientName || '' : m.op || '')}</div>`) + (m.file ? '<div class="att"></div>' : '') + supHl(m.text) + `<small>${hm(m.ts)}</small>`;
     }
     chat.appendChild(el);
+    if (m.file && m.from !== 'system') { // вложение: фото/видео/голос/PDF/файл — тот же вывод, что в чате заказа
+      renderFile(m.file, el.querySelector('.att'), chat);
+      if (m.file.type.startsWith('image/') && !m.text) { el.classList.add('imgonly'); mosaic(chat); }
+    }
   };
   const poll = async (force) => {
     if (busy || stop) return; busy = true;
@@ -312,8 +393,40 @@ function supConv(o) {
       ta.value = ta.value || text;
     }
   };
+  const sendFile = (file, caption) => {
+    if (!o.canSend() || !o.uploadUrl) return;
+    const cid = newCid(), el = document.createElement('div'); el.className = 'msg me pend upl'; el.dataset.cid = cid;
+    chat.querySelector('.empty')?.remove(); chat.appendChild(el); pend.set(cid, el); toBottom();
+    const ctl = {}; let cancelled = false;
+    const gone = () => { pend.delete(cid); el.remove(); };
+    const paint = (state, pct = 0) => {
+      el.innerHTML = state === 'fail'
+        ? `<div class="uname">${ic('file', 's')} ${esc(file.name)}</div><div class="ust bad">${t('c_file_fail')}</div><div class="uact"><button type="button" data-a="retry">${t('retry')}</button><button type="button" data-a="x" aria-label="cancel">${ic('close', 's')}</button></div>`
+        : `<div class="uname">${ic('file', 's')} ${esc(file.name)} <small>${sizeStr(file.size)}</small></div><div class="bar"><i style="width:${pct}%"></i></div><div class="uact"><span class="ust">${state === 'prep' ? t('up_prep') : t('up_sending', { p: pct })}</span><button type="button" data-a="x" aria-label="cancel">${ic('close', 's')}</button></div>`;
+      el.querySelector('[data-a=x]').onclick = () => { cancelled = true; ctl.abort?.(); gone(); };
+      el.querySelector('[data-a=retry]')?.addEventListener('click', run);
+    };
+    const run = async () => {
+      cancelled = false; paint('prep');
+      try {
+        const f = await prepFile(file); if (cancelled) return;
+        if (f.size > MAX_FILE) { gone(); toast(t('f_big'), 'error'); return; }
+        paint('send', 0);
+        const r = await supUploadFile(o.uploadUrl, f, { 'X-Caption': encodeURIComponent(caption), 'X-Cid': cid }, (p) => { const b = el.querySelector('.bar i'); if (b) b.style.width = p + '%'; const s = el.querySelector('.ust'); if (s) s.textContent = t('up_sending', { p }); }, ctl);
+        if (!r.ok) { let e = '', by; try { const j0 = await r.json(); e = j0?.error || ''; by = j0?.by?.name; } catch {} if (r.status === 413 || e === 'size') { gone(); toast(t('f_big'), 'error'); return; } if (r.status === 429 || e === 'rate') { gone(); toast(supErr({ message: 'rate' }), 'error'); return; } if (e && e !== 'server') { gone(); toast(supErr({ message: e }, by), 'error'); poll(true); return; } throw new Error('http'); }
+        const j = await r.json(); lastAct = Date.now();
+        const ta = $('#txt'); if (caption && ta && ta.value.trim() === caption) { ta.value = ''; ta.style.height = ''; }
+        if (j?.msg) add(j.msg); // add убирает «ожидающую» плашку по cid
+        else { await poll(true); if (el.isConnected) gone(); }
+        toBottom();
+      } catch (err) { if (err.cancelled || cancelled) return; paint('fail'); toast(t('c_file_fail'), 'error'); }
+    };
+    run();
+  };
   const bindInput = () => {
     const ta = $('#txt'); if (!ta) return;
+    const clip = $('#clip'), fi = $('#file');
+    if (clip && fi) { clip.onclick = () => fi.click(); fi.onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) sendFile(f, ta.value.trim()); }; }
     $('#go').addEventListener('pointerdown', (e) => e.preventDefault());
     $('#go').onclick = () => send(ta);
     ta.addEventListener('input', () => { lastAct = Date.now(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; });
@@ -373,7 +486,7 @@ async function supTicket(id) {
   const toggleSearch = supSearch(), panel = supPanel();
   const conv = supConv({
     url: (after, v, wait) => `/support/tickets/${id}?after=${after}&v=${v}&wait=${wait}`,
-    post: (text, cid) => api(`/support/tickets/${id}/reply`, { method: 'POST', body: { text, cid } }),
+    post: (text, cid) => api(`/support/tickets/${id}/reply`, { method: 'POST', body: { text, cid } }), uploadUrl: `/support/tickets/${id}/upload`,
     mine: (m) => m.from === 'operator' && m.opId === me.id, canSend, showClient: false,
     get clientName() { return T?.client?.name; },
     onData: (r) => { T = r.t; quick = r.quick || quick; paintAll(); },
@@ -418,7 +531,7 @@ async function supTicket(id) {
     const can = canSend(), has = s.querySelector('#txt');
     if (has && has.disabled === !can) return; // перерисовываем поле ввода только при смене прав — чтобы не терять набранный текст
     const val = has ? has.value : '';
-    s.innerHTML = `<button class="btn tpl ${qOpen ? 'on' : ''}" id="sp-q" type="button" aria-label="${esc(t('sp_quick'))}" ${can ? '' : 'disabled'}>${ic('bolt')}</button><textarea id="txt" rows="1" maxlength="1000" enterkeyhint="send" ${can ? '' : 'disabled'} placeholder="${esc(can ? t('sp_ph') : t('sp_locked', { n: T.assignee?.name || '' }))}">${esc(val)}</textarea><button class="btn" id="go" type="button" aria-label="send" ${can ? '' : 'disabled'}>${ic('send')}</button>`;
+    s.innerHTML = `${T.channel === 'app' ? supClip() : ''}<button class="btn tpl ${qOpen ? 'on' : ''}" id="sp-q" type="button" aria-label="${esc(t('sp_quick'))}" ${can ? '' : 'disabled'}>${ic('bolt')}</button><textarea id="txt" rows="1" maxlength="1000" enterkeyhint="send" ${can ? '' : 'disabled'} placeholder="${esc(can ? t('sp_ph') : t('sp_locked', { n: T.assignee?.name || '' }))}">${esc(val)}</textarea><button class="btn" id="go" type="button" aria-label="send" ${can ? '' : 'disabled'}>${ic('send')}</button>`;
     conv.bindInput();
     $('#sp-q').addEventListener('pointerdown', (e) => e.preventDefault());
     $('#sp-q').onclick = () => {
@@ -519,7 +632,7 @@ function supChat(main) {
   const toggleSearch = supSearch(), panel = supPanel();
   const conv = supConv({
     url: (after, v, wait) => `/support/my?after=${after}&v=${v}&wait=${wait}`,
-    post: (text, cid) => api('/support/send', { method: 'POST', body: { text, cid } }),
+    post: (text, cid) => api('/support/send', { method: 'POST', body: { text, cid } }), uploadUrl: '/support/upload',
     mine: (m) => m.from === 'client', canSend: () => isLive(), showClient: true,
     onData: (r) => {
       if (fin) return;
@@ -547,7 +660,7 @@ function supChat(main) {
     const can = isLive(), has = s.querySelector('#txt');
     if (has && has.disabled === !can) return;
     const val = has ? has.value : '';
-    s.innerHTML = `<textarea id="txt" rows="1" maxlength="1000" enterkeyhint="send" ${can ? '' : 'disabled'} placeholder="${esc(can ? t('sp_c_ph') : t('sp_c_rate_ph'))}">${esc(val)}</textarea><button class="btn" id="go" type="button" aria-label="send" ${can ? '' : 'disabled'}>${ic('send')}</button>`;
+    s.innerHTML = `${supClip()}<textarea id="txt" rows="1" maxlength="1000" enterkeyhint="send" ${can ? '' : 'disabled'} placeholder="${esc(can ? t('sp_c_ph') : t('sp_c_rate_ph'))}">${esc(val)}</textarea><button class="btn" id="go" type="button" aria-label="send" ${can ? '' : 'disabled'}>${ic('send')}</button>`;
     conv.bindInput();
   }
   function paintInfo() {

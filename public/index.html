@@ -177,7 +177,7 @@ main>*{animation:fade .3s ease both}
 .tk{font-family:var(--mono);margin-left:6px;color:var(--muted)}
 .tk.rd{color:var(--cyan)}
 .msg.internal{border:1px dashed var(--new);background:rgba(255,216,77,.08)}
-.msg.internal::before{content:"ТОЛЬКО КОМАНДА";display:block;font-family:var(--mono);font-size:.58rem;color:var(--new);margin-bottom:2px}
+.msg.internal::before{content:var(--int-lbl);display:block;font-family:var(--mono);font-size:.58rem;color:var(--new);margin-bottom:2px}
 .msg.hit{outline:2px solid var(--new)}
 .msg.flash{animation:fl 1s}
 @keyframes fl{0%,60%{box-shadow:0 0 0 3px var(--cyan)}}
@@ -505,7 +505,7 @@ svg.ic.s{display:inline-block;width:1em;height:1em;vertical-align:-.14em}
 .ib:active,.fab:active,.send .btn:active{transform:scale(.92)}
 .send{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .send textarea:focus{outline:0;border-color:rgba(var(--a1),.7);box-shadow:0 0 0 3px rgba(var(--a1),.14)}
-.msg.internal::before{content:"ТОЛЬКО КОМАНДА";padding-left:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd84d' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5.5' y='10.5' width='13' height='9.5' rx='2.4'/%3E%3Cpath d='M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'/%3E%3C/svg%3E") no-repeat 0 50%/11px;letter-spacing:.08em}
+.msg.internal::before{content:var(--int-lbl);padding-left:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd84d' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5.5' y='10.5' width='13' height='9.5' rx='2.4'/%3E%3Cpath d='M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'/%3E%3C/svg%3E") no-repeat 0 50%/11px;letter-spacing:.08em}
 html[lang="en"] .msg.internal::before{content:"TEAM ONLY"}
 html[lang="hy"] .msg.internal::before{content:"ՄԻԱՅՆ ԹԻՄԻ ՀԱՄԱՐ"}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -1535,6 +1535,9 @@ html #splash::before{background:none}
 .btn.ghost,.btn.btn.ghost{background:rgba(255,255,255,.06)!important;background-image:none!important;animation:none!important;color:#fff!important;border:1px solid var(--bd2)!important;box-shadow:none!important}
 .btn.ghost:active{background:rgba(255,255,255,.12)!important;border-color:rgba(var(--a2),.6)!important}
 .cavt.big{box-shadow:0 0 30px rgba(var(--a2),.3)!important}
+:root{--int-lbl:"ТОЛЬКО КОМАНДА"}
+html[lang=en]{--int-lbl:"TEAM ONLY"}
+html[lang=hy]{--int-lbl:"ՄԻԱՅՆ ԹԻՄԻ ՀԱՄԱՐ"}
 </style>
 <script>
 /* ===== MAISONAX · сезонная система оформления =====

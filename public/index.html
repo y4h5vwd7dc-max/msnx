@@ -288,8 +288,6 @@ body.kb .nab{display:none}
 .toasts .tst .tm{height:3px;box-shadow:0 0 10px currentColor}
 /* v12: VIP-рамка, статус-путь, пустое состояние */
 .card.order.vipc:not(.urgent):not(.high){border-color:rgba(255,216,77,.75);background:linear-gradient(135deg,rgba(255,216,77,.13),rgba(255,255,255,.02) 55%,rgba(255,216,77,.07));box-shadow:0 0 0 1px rgba(255,216,77,.28),0 0 30px rgba(255,216,77,.2);overflow:hidden}
-.card.order.vipc::after{content:"";position:absolute;top:0;bottom:0;width:70px;left:-90px;background:linear-gradient(100deg,transparent,rgba(255,236,150,.28),transparent);transform:skewX(-18deg);pointer-events:none;animation:vsheen 5.5s ease-in-out infinite}
-@keyframes vsheen{0%,60%{left:-90px}100%{left:115%}}
 .crown{display:inline-flex;vertical-align:middle;margin-right:5px;color:#ffd84d;filter:drop-shadow(0 0 6px rgba(255,216,77,.8))}
 .path{flex:none;padding:12px 8px 8px;border-radius:18px;border:1px solid var(--line);background:rgba(var(--a1),.05)}
 .path .tr{position:relative;display:flex;justify-content:space-between}
@@ -305,7 +303,7 @@ body.kb .nab{display:none}
 .emp h3{color:var(--text);font-size:1.25rem}.emp p{font-size:.86rem;max-width:290px;line-height:1.45}.emp .btn{max-width:280px;margin-top:4px}
 .emp svg.rk{filter:drop-shadow(0 0 22px rgba(var(--a2),.35));animation:rkf 4s ease-in-out infinite}
 @keyframes rkf{50%{transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){.card.order.vipc::after,.emp svg.rk{animation:none}}
+@media (prefers-reduced-motion:reduce){.emp svg.rk{animation:none}}
 .reason.rv{position:relative;padding-right:42px}
 .rvx{position:absolute;top:6px;right:6px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .rvx:active{background:rgba(255,255,255,.08)}.rvx svg.ic{width:16px;height:16px}

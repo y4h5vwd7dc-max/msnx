@@ -377,6 +377,40 @@ async function holGift(s, uid, lang, cfg, claim) {
   return { on: true, id: h.id, pct, ...(cu ? { custom: true, name: cu.name } : {}), from: h.from, until: h.to, code: g?.code || null, state: pr ? promoState(pr, uid) : null };
 }
 
+/* ---------- Праздничная рассылка: подарок на старте окна + напоминание за сутки до конца ---------- */
+const HG = {
+  ru: { n_blackfriday: 'Чёрная пятница', n_newyear: 'Новый год', n_christmas: 'Рождество', n_valentine: 'День святого Валентина', n_womens: '8 Марта', n_easter: 'Пасха', n_halloween: 'Хэллоуин',
+    s_start: 'Подарок для вас', p_start: 'Дарим личный промокод на скидку. Заберите его в приложении и примените в заявке.', q_start: 'Код появится сразу после нажатия кнопки.',
+    h_end: 'Последний день подарка', s_end: 'Подарок сгорит сегодня в полночь', p_end: 'Успейте применить подарок: после полуночи он перестанет действовать.', q_end_claimed: 'Скопируйте код и вставьте его в заявке.', q_end_new: 'Нажмите кнопку, и код появится сразу.',
+    k_disc: 'Скидка', k_until: 'Действует до', k_code: 'Промокод', k_type: 'Тип', v_kind: 'Личный, одноразовый', v_tonight: 'Сегодня, до 23:59',
+    b_take: '🎁 Забрать подарок', b_copy: '📋 Скопировать код', b_order: '🚀 Оформить заявку' },
+  en: { n_blackfriday: 'Black Friday', n_newyear: 'New Year', n_christmas: 'Christmas', n_valentine: "Valentine's Day", n_womens: "Women's Day", n_easter: 'Easter', n_halloween: 'Halloween',
+    s_start: 'A gift for you', p_start: 'Here is a personal promo code. Claim it in the app and use it in your request.', q_start: 'The code appears right after you tap the button.',
+    h_end: 'Last day of your gift', s_end: 'The gift expires tonight at midnight', p_end: 'Use it in time: after midnight it stops working.', q_end_claimed: 'Copy the code and paste it into your request.', q_end_new: 'Tap the button and the code appears at once.',
+    k_disc: 'Discount', k_until: 'Valid until', k_code: 'Promo code', k_type: 'Type', v_kind: 'Personal, single use', v_tonight: 'Today, until 23:59',
+    b_take: '🎁 Claim the gift', b_copy: '📋 Copy the code', b_order: '🚀 Place a request' },
+  hy: { n_blackfriday: 'Սև ուրբաթ', n_newyear: 'Նոր տարի', n_christmas: 'Սուրբ Ծնունդ', n_valentine: 'Սուրբ Վալենտինի օր', n_womens: 'Մարտի 8', n_easter: 'Զատիկ', n_halloween: 'Հելոուին',
+    s_start: 'Նվեր ձեզ', p_start: 'Նվիրում ենք անձնական պրոմոկոդ։ Վերցրեք այն հավելվածում և օգտագործեք հայտում։', q_start: 'Կոդը կհայտնվի կոճակը սեղմելուց անմիջապես հետո։',
+    h_end: 'Նվերի վերջին օրը', s_end: 'Նվերը կանհետանա այսօր կեսգիշերին', p_end: 'Հասցրեք օգտագործել․ կեսգիշերից հետո այն այլևս չի գործի։', q_end_claimed: 'Պատճենեք կոդը և տեղադրեք հայտում։', q_end_new: 'Սեղմեք կոճակը՝ կոդը կհայտնվի անմիջապես։',
+    k_disc: 'Զեղչ', k_until: 'Գործում է մինչև', k_code: 'Պրոմոկոդ', k_type: 'Տեսակ', v_kind: 'Անձնական, մեկանգամյա', v_tonight: 'Այսօր, մինչև 23:59',
+    b_take: '🎁 Վերցնել նվերը', b_copy: '📋 Պատճենել կոդը', b_order: '🚀 Ներկայացնել հայտ' },
+};
+const hg = (l, k) => HG[l]?.[k] ?? HG.ru[k] ?? k;
+const HEM = { blackfriday: '🛍', newyear: '🎄', christmas: '✨', valentine: '💝', womens: '🌷', easter: '🐣', halloween: '🎃' };
+const hDate = (ms, l) => new Date(ms + TZ * 3600000).toLocaleDateString(l === 'hy' ? 'hy-AM' : l === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+async function holAt(s, l, cfg, now) { // действующее праздничное окно на момент now (акция владельца важнее календаря)
+  if (!cfg.hol_gift_on) return null;
+  const cu = ((await getJ(s, 'hgx')) || []).find(x => x.on && now >= x.from && now < x.to);
+  if (cu) return { id: 'x' + cu.id, from: cu.from, to: cu.to, pct: cu.pct, name: cu.name, em: '🎁' };
+  const h = holNow(now, l); return h ? { ...h, pct: HGIFT[h.id][0], name: hg(l, 'n_' + h.id), em: HEM[h.id] } : null;
+}
+function holPush(h, l, kind, g) { // сообщение клиенту: kind = 'start' | 'end'; g — личный подарок, если клиент уже забрал код
+  const T = k => hg(l, k), end = kind === 'end', claimed = !!g?.code;
+  const rows = [[T('k_disc'), `−${h.pct}%`], claimed ? [T('k_code'), g.code] : null, [T('k_until'), end ? T('v_tonight') : hDate(h.to - 1, l)]];
+  const take = appBtn(T('b_take'), 'new', 'success'), kb = end && claimed ? [[{ text: T('b_copy'), copy_text: { text: g.code }, style: 'primary' }, appBtn(T('b_order'), 'new', 'success')]] : [[take]];
+  const blocks = [{ type: 'heading', text: end ? `⏳ ${T('h_end')}` : `${h.em} ${h.name}`, size: 2 }, rp(ri(end ? `${T('s_end')} · ${h.name}` : `${T('s_start')} · MAISONAX`)), rp(T(end ? 'p_end' : 'p_start')), rkv(rows), rquote(end ? T(claimed ? 'q_end_claimed' : 'q_end_new') : T('q_start'))];
+  return { text: `${h.em} <b>${esc(end ? T('h_end') : h.name)}</b>\n\n${esc(T(end ? 'p_end' : 'p_start'))}`, kb: { inline_keyboard: kb }, blocks };
+}
 async function claimPromo(s, code, uid) {
   const key = `promo:${code}`;
   for (let i = 0; i < 6; i++) {
@@ -1524,8 +1558,26 @@ export async function runCron(now = Date.now()) {
         if (!fu || !fu.sub || fu.hol?.[`${yr}-${h.md}`]) continue;
         await putJ(s, `usr:${u.id}`, { ...fu, hol: { ...(fu.hol || {}), [`${yr}-${h.md}`]: 1 } });
         n++; out.holiday++;
-        await send(u.id, `${tr(fu.lang, h.k)}\n\n${tr(fu.lang, 'unsub_hint')}`);
+        const gt = tr(fu.lang, h.k), hint = tr(fu.lang, 'unsub_hint'), gm = gt.match(/^(.+?[!.։])\s+([\s\S]+)$/); // «С Новым годом!» — заголовок, остальное — абзац
+        await send(u.id, `${gt}\n\n${hint}`, undefined, { blocks: [{ type: 'heading', text: gm ? gm[1] : gt, size: 2 }, ...(gm ? [rp(gm[2])] : []), rp(ri(hint))] });
       }
+    }
+  }
+  if (cfg.auto_holiday && cfg.hol_gift_on) { // подарок к празднику: сообщение на старте окна и напоминание за сутки до конца (10:00–13:00, по 30 за запуск)
+    out.holpush = 0; const hr = new Date(now + TZ * 3600000).getUTCHours(), cache = {}; let n = 0;
+    if (hr >= 10 && hr < 13) for (const u of users) {
+      if (late() || n >= 30) break;
+      if (!u.sub) continue;
+      const l = u.lang || 'ru'; if (!(l in cache)) cache[l] = await holAt(s, l, cfg, now);
+      const h = cache[l]; if (!h) continue;
+      const kind = h.to - now <= 864e5 ? 'end' : 'start', yr = new Date(h.from + TZ * 3600000).getUTCFullYear(), fk = `${yr}-g${h.id}`, key = `${fk}:${kind === 'end' ? 'e' : 's'}`;
+      if (u.hol?.[key] || (kind === 'end' && h.to - h.from < 4 * 864e5 && u.hol?.[`${fk}:s`])) continue; // в коротком окне (Рождество) второе сообщение не нужно
+      const fu = await getJ(s, `usr:${u.id}`); if (!fu || !fu.sub || fu.hol?.[key]) continue;
+      const g = await getJ(s, `holg:${h.id}:${yr}:${u.id}`), pr = g ? await getJ(s, `promo:${g.code}`) : null;
+      if (g && pr && promoState(pr, u.id) !== 'ok') continue; // код уже использован или недействителен — напоминать не о чем
+      await putJ(s, `usr:${u.id}`, { ...fu, hol: { ...(fu.hol || {}), [key]: 1 } });
+      const m = holPush(h, l, kind, g); n++; out.holpush++;
+      await send(u.id, m.text, m.kb, { blocks: m.blocks });
     }
   }
   if (cfg.wheel_on && cfg.wheel_push) { // колесо удачи: «ваше вращение готово» (подписчикам) и «приз скоро сгорит»

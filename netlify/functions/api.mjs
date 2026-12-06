@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { makeStore } from '../lib/store.mjs';
+import { makeStore, casUpdate } from '../lib/store.mjs';
 import { createSupport, BTN } from '../lib/support.mjs';
 
 const { BOT_TOKEN, WEBAPP_URL, WEBHOOK_SECRET } = process.env;
@@ -25,6 +25,15 @@ const store = () => appStore;
 const getJ = (s, k) => s.get(k, { type: 'json' });
 const putJ = (s, k, v, o) => s.set(k, JSON.stringify(v), o);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Атомарное «прочитал → изменил → записал» для JSON-ключа: fn(копия текущего значения | null) → новое значение (undefined — не записывать)
+const upd = (s, key, fn) => casUpdate(s, key, cur => { const nv = fn(cur); return nv === undefined ? { result: cur } : { write: nv, result: nv }; });
+// Уникальный ключ для записи по метке времени: при совпадении (два события в одну миллисекунду) берём следующий id, а не перезаписываем
+const newId = () => Date.now() * 10 + crypto.randomInt(10);
+async function putNew(s, keyOf, mk) {
+  let id = newId();
+  for (let i = 0; i < 20; i++, id++) { const v = mk(id), r = await s.set(keyOf(id), JSON.stringify(v), { onlyIfNew: true }); if (r?.modified !== false) return v; }
+  throw new Error('id_conflict');
+}
 // безопасное сравнение секретов: сравниваем длину в БАЙТАХ (иначе timingSafeEqual падает на не-ASCII и даёт 500 + спам админу)
 const safeEq = (a, b) => { const x = Buffer.from(String(a ?? '')), y = Buffer.from(String(b ?? '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 // HTML бота из текста сообщения Telegram и его entities (чтобы после правки не пропадало форматирование)
@@ -128,6 +137,9 @@ for (const l of ['ru', 'en', 'hy']) Object.assign(I[l], I2[l]);
 const tr = (l, k, v = {}) => (I[l]?.[k] ?? I.ru[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
 const S = {"ru": {"panel": "<b>Панель команды</b>\n\n📋 <b>Все заказы</b> — список и чаты в приложении\n📊 <b>Статистика</b> — сводка по статусам\nСтатус можно менять кнопками в уведомлении или в приложении.\n\nКоманды: /orders · /stats · /help", "sm": "📊 <b>Статистика</b>\n\nВсего заказов: <b>{all}</b>\nЗа 24 часа: <b>{d}</b>\n\n🟡 В ожидании: {n}\n🔵 В работе: {w}\n🟢 Исполнено: {c}\n🔴 Отклонено: {r}\n\n💬 С непрочитанными: <b>{u}</b>", "m_all": "📋 Все заказы", "m_stats": "📊 Статистика", "m_ph": "Выберите действие", "b_wk": "В работу", "b_done": "Завершить", "b_rej": "Отклонить", "b_prof": "✈️ Профиль клиента", "cancelled": "Отменено. Статус заказа не изменён.", "pend_exp": "Время ожидания причины истекло. Нажмите «Отклонить» ещё раз.", "nf": "Заказ не найден.", "rej_ok": "🔴 Заказ <b>#{id}</b> отклонён. Причина отправлена клиенту.", "st_word": "Статус", "reason_word": "Причина", "bound": "✅ Клиент по заказу #{id} подключился в Telegram, чат доступен в приложении.", "os": "📋 Заказов: <b>{n}</b>\n🟡 Новых: <b>{w}</b>\n💬 С непрочитанными: <b>{u}</b>", "open_orders": "Открыть заказы", "noacc": "Нет доступа", "askrs_cb": "Напишите причину отклонения", "askrs": "✍️ Напишите причину отклонения заказа <b>#{id}</b> одним сообщением — она будет видна клиенту.\n/cancel — отмена", "rs_ph": "Причина отклонения", "nf_cb": "Заказ не найден", "o_new": "🔔 <b>Новый заказ #{id}</b>", "o_site": " · 🌐 с сайта", "o_tg": " · вход через Telegram", "o_nouser": "без username", "o_via": "📲 Связь: {v}, {t}", "o_src": "🏷 Источник: {s}", "o_ref": "🎁 По приглашению клиента", "o_perk": "🎡 Приз колеса: {p} ({c})", "o_perk_prio": " — заказу автоматически поставлен высокий приоритет", "o_perk_time": " — не забудьте предложить клиенту время", "o_promo": "🏷 Промокод {c} (−{p}%)", "o_link": "🔗 Ссылка для клиента (чат в приложении, 7 дней):", "via_telegram": "Telegram", "via_phone": "звонок", "via_whatsapp": "WhatsApp", "time_any": "любое время", "time_morning": "утро 9–12", "time_day": "день 12–18", "time_evening": "вечер 18–21", "nt_order": "Новый заказ #{id} · {n}", "nt_order_site": "Новый заказ #{id} · {n} (сайт)", "assigned": "📌 Вам назначен заказ <b>#{id}</b> · {n}", "nt_assigned": "Вам назначен заказ #{id}", "review": "⭐ Отзыв по заказу <b>#{id}</b>: {stars}", "nt_review": "Отзыв {r}/5 · заказ #{id}", "sla": "⏰ <b>Заказ #{id}</b> · {n}: {why}", "nt_sla": "⏰ Заказ #{id}: {why}", "sla_noreply": "заявка без ответа уже {t}", "sla_wait": "клиент ждёт ответа уже {t}", "mention": "🔔 <b>{n}</b> упомянул(а) вас {w}:", "nt_mention": "{n} упомянул(а) вас {w}", "w_team": "в чате команды", "w_note": "в заметке заказа #{id}", "btn_tchat": "💬 Чат команды", "unread_st": "💬 У Вас непрочитанное сообщение (Заказ #{id} · {n})", "nt_unread_st": "Сообщение · заказ #{id} · {n}", "srv_err": "⚠️ Ошибка сервера: ", "owner": "Владелец", "u_d": "дн", "u_h": "ч", "u_m": "мин", "c_start": "Панель", "c_orders": "Все заказы", "c_stats": "Статистика", "c_help": "Помощь"}, "en": {"panel": "<b>Team panel</b>\n\n📋 <b>All orders</b> — list and chats in the app\n📊 <b>Statistics</b> — summary by status\nYou can change the status with the buttons in a notification or in the app.\n\nCommands: /orders · /stats · /help", "sm": "📊 <b>Statistics</b>\n\nTotal orders: <b>{all}</b>\nLast 24 hours: <b>{d}</b>\n\n🟡 Pending: {n}\n🔵 In progress: {w}\n🟢 Completed: {c}\n🔴 Declined: {r}\n\n💬 With unread messages: <b>{u}</b>", "m_all": "📋 All orders", "m_stats": "📊 Statistics", "m_ph": "Choose an action", "b_wk": "Start work", "b_done": "Complete", "b_rej": "Decline", "b_prof": "✈️ Client profile", "cancelled": "Cancelled. The order status was not changed.", "pend_exp": "The time to enter a reason has expired. Tap “Decline” again.", "nf": "Order not found.", "rej_ok": "🔴 Order <b>#{id}</b> declined. The reason was sent to the client.", "st_word": "Status", "reason_word": "Reason", "bound": "✅ The client of order #{id} connected in Telegram, the chat is available in the app.", "os": "📋 Orders: <b>{n}</b>\n🟡 New: <b>{w}</b>\n💬 With unread messages: <b>{u}</b>", "open_orders": "Open orders", "noacc": "No access", "askrs_cb": "Write the reason for declining", "askrs": "✍️ Write the reason for declining order <b>#{id}</b> in one message — the client will see it.\n/cancel — cancel", "rs_ph": "Reason for declining", "nf_cb": "Order not found", "o_new": "🔔 <b>New order #{id}</b>", "o_site": " · 🌐 from the website", "o_tg": " · via Telegram login", "o_nouser": "no username", "o_via": "📲 Contact: {v}, {t}", "o_src": "🏷 Source: {s}", "o_ref": "🎁 Referred by a client", "o_perk": "🎡 Wheel prize: {p} ({c})", "o_perk_prio": " — high priority was set automatically", "o_perk_time": " — remember to offer the client a time", "o_promo": "🏷 Promo code {c} (−{p}%)", "o_link": "🔗 Link for the client (chat in the app, 7 days):", "via_telegram": "Telegram", "via_phone": "call", "via_whatsapp": "WhatsApp", "time_any": "any time", "time_morning": "morning 9–12", "time_day": "day 12–18", "time_evening": "evening 18–21", "nt_order": "New order #{id} · {n}", "nt_order_site": "New order #{id} · {n} (website)", "assigned": "📌 Order <b>#{id}</b> · {n} was assigned to you", "nt_assigned": "Order #{id} was assigned to you", "review": "⭐ Review for order <b>#{id}</b>: {stars}", "nt_review": "Review {r}/5 · order #{id}", "sla": "⏰ <b>Order #{id}</b> · {n}: {why}", "nt_sla": "⏰ Order #{id}: {why}", "sla_noreply": "request unanswered for {t}", "sla_wait": "client has been waiting for a reply for {t}", "mention": "🔔 <b>{n}</b> mentioned you {w}:", "nt_mention": "{n} mentioned you {w}", "w_team": "in the team chat", "w_note": "in the note of order #{id}", "btn_tchat": "💬 Team chat", "unread_st": "💬 You have an unread message (Order #{id} · {n})", "nt_unread_st": "Message · order #{id} · {n}", "srv_err": "⚠️ Server error: ", "owner": "Owner", "u_d": "d", "u_h": "h", "u_m": "min", "c_start": "Panel", "c_orders": "All orders", "c_stats": "Statistics", "c_help": "Help"}, "hy": {"panel": "<b>Թիմի վահանակ</b>\n\n📋 <b>Բոլոր պատվերները</b> — ցանկ և չաթեր հավելվածում\n📊 <b>Վիճակագրություն</b> — ամփոփում ըստ կարգավիճակների\nԿարգավիճակը կարելի է փոխել ծանուցման կոճակներով կամ հավելվածում։\n\nՀրամաններ՝ /orders · /stats · /help", "sm": "📊 <b>Վիճակագրություն</b>\n\nԸնդամենը պատվերներ՝ <b>{all}</b>\n24 ժամվա ընթացքում՝ <b>{d}</b>\n\n🟡 Սպասման մեջ՝ {n}\n🔵 Ընթացքում՝ {w}\n🟢 Կատարված՝ {c}\n🔴 Մերժված՝ {r}\n\n💬 Չկարդացված հաղորդագրություններով՝ <b>{u}</b>", "m_all": "📋 Բոլոր պատվերները", "m_stats": "📊 Վիճակագրություն", "m_ph": "Ընտրեք գործողություն", "b_wk": "Աշխատանքի", "b_done": "Ավարտել", "b_rej": "Մերժել", "b_prof": "✈️ Հաճախորդի պրոֆիլ", "cancelled": "Չեղարկված է։ Պատվերի կարգավիճակը չի փոխվել։", "pend_exp": "Պատճառը մուտքագրելու ժամկետը լրացել է։ Նորից սեղմեք «Մերժել»։", "nf": "Պատվերը չի գտնվել։", "rej_ok": "🔴 Պատվեր <b>#{id}</b>-ը մերժված է։ Պատճառը ուղարկվել է հաճախորդին։", "st_word": "Կարգավիճակ", "reason_word": "Պատճառ", "bound": "✅ #{id} պատվերի հաճախորդը միացել է Telegram-ում, չաթը հասանելի է հավելվածում։", "os": "📋 Պատվերներ՝ <b>{n}</b>\n🟡 Նոր՝ <b>{w}</b>\n💬 Չկարդացվածներով՝ <b>{u}</b>", "open_orders": "Բացել պատվերները", "noacc": "Հասանելիություն չկա", "askrs_cb": "Գրեք մերժման պատճառը", "askrs": "✍️ Գրեք <b>#{id}</b> պատվերի մերժման պատճառը մեկ հաղորդագրությամբ․ հաճախորդը կտեսնի այն։\n/cancel — չեղարկել", "rs_ph": "Մերժման պատճառ", "nf_cb": "Պատվերը չի գտնվել", "o_new": "🔔 <b>Նոր պատվեր #{id}</b>", "o_site": " · 🌐 կայքից", "o_tg": " · մուտք Telegram-ով", "o_nouser": "առանց username", "o_via": "📲 Կապ՝ {v}, {t}", "o_src": "🏷 Աղբյուր՝ {s}", "o_ref": "🎁 Հաճախորդի հրավերով", "o_perk": "🎡 Անիվի մրցանակ՝ {p} ({c})", "o_perk_prio": " — պատվերին ավտոմատ սահմանվել է բարձր առաջնահերթություն", "o_perk_time": " — մի մոռացեք հաճախորդին առաջարկել ժամանակ", "o_promo": "🏷 Պրոմոկոդ {c} (−{p}%)", "o_link": "🔗 Հղում հաճախորդի համար (չաթ հավելվածում, 7 օր)՝", "via_telegram": "Telegram", "via_phone": "զանգ", "via_whatsapp": "WhatsApp", "time_any": "ցանկացած ժամանակ", "time_morning": "առավոտ 9–12", "time_day": "ցերեկ 12–18", "time_evening": "երեկո 18–21", "nt_order": "Նոր պատվեր #{id} · {n}", "nt_order_site": "Նոր պատվեր #{id} · {n} (կայք)", "assigned": "📌 Ձեզ նշանակվել է պատվեր <b>#{id}</b> · {n}", "nt_assigned": "Ձեզ նշանակվել է պատվեր #{id}", "review": "⭐ Կարծիք <b>#{id}</b> պատվերի մասին՝ {stars}", "nt_review": "Կարծիք {r}/5 · պատվեր #{id}", "sla": "⏰ <b>Պատվեր #{id}</b> · {n}՝ {why}", "nt_sla": "⏰ Պատվեր #{id}՝ {why}", "sla_noreply": "հայտը անպատասխան է արդեն {t}", "sla_wait": "հաճախորդը պատասխանի է սպասում արդեն {t}", "mention": "🔔 <b>{n}</b>-ը նշել է ձեզ {w}՝", "nt_mention": "{n}-ը նշել է ձեզ {w}", "w_team": "թիմի չաթում", "w_note": "#{id} պատվերի նշման մեջ", "btn_tchat": "💬 Թիմի չաթ", "unread_st": "💬 Դուք ունեք չկարդացված հաղորդագրություն (Պատվեր #{id} · {n})", "nt_unread_st": "Հաղորդագրություն · պատվեր #{id} · {n}", "srv_err": "⚠️ Սերվերի սխալ՝ ", "owner": "Սեփականատեր", "u_d": "օր", "u_h": "ժ", "u_m": "ր", "c_start": "Վահանակ", "c_orders": "Բոլոր պատվերները", "c_stats": "Վիճակագրություն", "c_help": "Օգնություն"}};
 const ts = (l, k, v = {}) => (S[l]?.[k] ?? S.ru[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+Object.assign(S.ru, { dl_d1: '📅 Завтра срок по заказу <b>#{id}</b> · {n} ({d})', dl_d0: '⏰ Сегодня срок по заказу <b>#{id}</b> · {n} ({d})', dl_late: '🔴 Просрочен срок по заказу <b>#{id}</b> · {n} (был {d})', nt_dl_d1: 'Заказ #{id}: срок завтра', nt_dl_d0: 'Заказ #{id}: срок сегодня', nt_dl_late: 'Заказ #{id}: срок просрочен' });
+Object.assign(S.en, { dl_d1: '📅 Order <b>#{id}</b> · {n} is due tomorrow ({d})', dl_d0: '⏰ Order <b>#{id}</b> · {n} is due today ({d})', dl_late: '🔴 Order <b>#{id}</b> · {n} is overdue (was due {d})', nt_dl_d1: 'Order #{id}: due tomorrow', nt_dl_d0: 'Order #{id}: due today', nt_dl_late: 'Order #{id}: overdue' });
+Object.assign(S.hy, { dl_d1: '📅 Վաղը <b>#{id}</b> պատվերի ժամկետն է · {n} ({d})', dl_d0: '⏰ Այսօր <b>#{id}</b> պատվերի ժամկետն է · {n} ({d})', dl_late: '🔴 <b>#{id}</b> պատվերի ժամկետն անցել է · {n} (էր {d})', nt_dl_d1: 'Պատվեր #{id}. ժամկետը վաղն է', nt_dl_d0: 'Պատվեր #{id}. ժամկետն այսօր է', nt_dl_late: 'Պատվեր #{id}. ժամկետն անցել է' });
 const ulang = async (s, uid) => { const l = (await getUser(s, uid))?.lang; return LANGS.includes(l) ? l : 'ru'; };
 const ad = (k, ...a) => '§' + [k, ...a].join('§'); // деталь журнала: клиент переводит её на язык просмотра
 const SACT = {}; for (const l of LANGS) { SACT[S[l].m_all] = 'orders'; SACT[S[l].m_stats] = 'stats'; }
@@ -186,10 +198,10 @@ function statusBlocks(o, l) { // уведомление клиенту о сме
 }
 function payBlocks(o, l, key) { // реквизиты оплаты с кнопками «скопировать»
   const p = o.pay, T = (k, v) => rt(l, k, { id: o.id, ...v });
-  if (key === 'pay_ok') return [{ type: 'heading', text: T('pay_ok_h'), size: 2 }, rp(`${T('k_order')} #${o.id} · ${T('pay_thanks')}`), ...(p ? [rkv([[T('k_sum'), fmtSum(p.amount)]])] : [])];
+  if (key === 'pay_ok') return [{ type: 'heading', text: T('pay_ok_h'), size: 2 }, rp(`${T('k_order')} #${o.id} · ${T('pay_thanks')}`), ...(p ? [rkv([[T('k_sum'), fmtSum(p.amount, p.currency)]])] : [])];
   const bs = [p.phone && { text: T('b_copy_phone'), copy_text: { text: String(p.phone).slice(0, 256) }, style: 'primary' }].filter(Boolean);
   return [{ type: 'heading', text: T(key === 'pay_upd' ? 'pay_upd_h' : 'pay_req_h'), size: 2 },
-    rkv([[T('k_sum'), fmtSum(p.amount) + discTxt(p)], [T('k_bank'), p.bank], [T('k_phone'), p.phone], [T('k_holder'), p.holder]]),
+    rkv([[T('k_sum'), fmtSum(p.amount, p.currency) + discTxt(p)], [T('k_bank'), p.bank], [T('k_phone'), p.phone], [T('k_holder'), p.holder]]),
     ...(p.note ? [rquote(p.note)] : []), ...(bs.length ? [{ type: 'buttons', buttons: bs, align: 'left' }] : [])];
 }
 function statsBlocks(v, l) { // сводка для команды
@@ -307,26 +319,31 @@ const writers = team => [ADMIN_ID, ...Object.keys(team).filter(i => team[i].role
 /* ---------- Пользователи, уведомления, аудит, статистика ---------- */
 const getUser = (s, id) => getJ(s, `usr:${id}`);
 async function touchUser(s, tu, patch = {}) {
-  let u = await getUser(s, tu.id), ch = false, isNew = false;
-  if (!u) { u = { id: tu.id, first_seen: Date.now(), sub: false }; ch = isNew = true; }
-  const nm = [tu.first_name, tu.last_name].filter(Boolean).join(' ');
-  if (u.name !== nm) { u.name = nm; ch = true; }
-  if (u.username !== (tu.username || null)) { u.username = tu.username || null; ch = true; }
-  if (!u.lang) { u.lang = guessLang(tu.language_code); ch = true; }
-  for (const [k, v] of Object.entries(patch)) if (u[k] !== v) { u[k] = v; ch = true; }
-  if (!u.last_seen || Date.now() - u.last_seen > 3600000) { u.last_seen = Date.now(); ch = true; }
-  if (ch) await putJ(s, `usr:${tu.id}`, u);
+  let isNew = false;
+  const u = await upd(s, `usr:${tu.id}`, cur => {
+    let u = cur, ch = false; isNew = false;
+    if (!u) { u = { id: tu.id, first_seen: Date.now(), sub: false }; ch = isNew = true; }
+    const nm = [tu.first_name, tu.last_name].filter(Boolean).join(' ');
+    if (nm && u.name !== nm) { u.name = nm; ch = true; }
+    if (u.username !== (tu.username || null)) { u.username = tu.username || null; ch = true; }
+    if (!u.lang) { u.lang = guessLang(tu.language_code); ch = true; }
+    for (const [k, v] of Object.entries(patch)) if (u[k] !== v) { u[k] = v; ch = true; }
+    if (!u.last_seen || Date.now() - u.last_seen > 3600000) { u.last_seen = Date.now(); ch = true; }
+    return ch ? u : undefined;
+  });
   return [u, isNew];
 }
+const patchUser = (s, uid, fn) => casUpdate(s, `usr:${uid}`, cur => { if (!cur) return { result: null }; const r = fn(cur); return r === false ? { result: null } : { write: cur, result: cur }; }); // null — запись не понадобилась
 async function applyParam(s, u, param) {
   param = clip(param, 64);
   if (!param) return u;
   if (param.startsWith('ref_')) {
     const rid = Number(param.slice(4));
     if (rid && rid !== u.id && !u.ref && await getUser(s, rid)) {
-      u.ref = rid; await putJ(s, `usr:${u.id}`, u);
-      const rs = (await getJ(s, `refstat:${rid}`)) || { invited: 0, completed: 0 };
-      rs.invited++; await putJ(s, `refstat:${rid}`, rs);
+      let fresh = false;
+      u = (await patchUser(s, u.id, x => { if (x.ref) return false; x.ref = rid; fresh = true; })) || u;
+      if (!fresh) return u; // приглашение уже засчитано (повторный /start или параллельный запрос)
+      await upd(s, `refstat:${rid}`, rs => ({ invited: 0, completed: 0, ...rs, invited: (rs?.invited || 0) + 1 }));
       const rl = (await getUser(s, rid))?.lang;
       await send(rid, tr(rl, 'ref_new'));
       await pushNt(s, rid, { type: 'ref', text: tr(rl, 'ref_new').replace(/^🎁 /, '') });
@@ -334,7 +351,8 @@ async function applyParam(s, u, param) {
       if (cfg.ref_welcome_pct > 0) { const code = await mkPromo(s, { percent: cfg.ref_welcome_pct, title: 'welcome', owner_uid: u.id, kind: 'ref_welcome' }); await send(u.id, tr(u.lang, 'welcome_promo', { code, pct: cfg.ref_welcome_pct })); }
     }
   } else if (param.startsWith('src_') && !u.src) {
-    u.src = param.slice(4).replace(/[^\w-]/g, '').slice(0, 30) || null; await putJ(s, `usr:${u.id}`, u);
+    const src = param.slice(4).replace(/[^\w-]/g, '').slice(0, 30) || null;
+    if (src) u = (await patchUser(s, u.id, x => { if (x.src) return false; x.src = src; })) || u;
   }
   return u;
 }
@@ -452,16 +470,16 @@ async function notifyMentions(s, actor, text, markup, where) { // @Имя в ч�
 }
 async function pushNt(s, uid, n) {
   if (!uid) return; // заявка с сайта: у клиента нет Telegram-аккаунта
-  const k = `nt:${uid}`, a = (await getJ(s, k)) || [];
-  a.unshift({ id: crypto.randomBytes(4).toString('hex'), at: Date.now(), read: false, ...n });
-  await putJ(s, k, a.slice(0, 40));
+  const item = { id: crypto.randomBytes(4).toString('hex'), at: Date.now(), read: false, ...n };
+  await upd(s, `nt:${uid}`, a => [item, ...(a || [])].slice(0, 40));
 }
 async function audit(s, actor, action, order, detail = '') {
   await putJ(s, `audit:${String(Date.now()).padStart(15, '0')}${crypto.randomInt(100)}`, { at: Date.now(), uid: actor.uid, name: actor.name, action, order: order || null, detail: String(detail).slice(0, 200) });
 }
 async function track(s, uid, ev) {
-  const k = `stat:${new Date().toISOString().slice(0, 10)}`, st = (await getJ(s, k)) || { open: [], form: [], submit: [] }, a = st[ev];
-  if (a && !a.includes(uid) && a.length < 3000) { a.push(uid); await putJ(s, k, st); }
+  const k = `stat:${new Date().toISOString().slice(0, 10)}`, cur = await getJ(s, k);
+  if (cur?.[ev]?.includes(uid)) return; // частый случай — без записи
+  await upd(s, k, c => { const st = c || { open: [], form: [], submit: [] }, a = st[ev]; if (!a || a.includes(uid) || a.length >= 3000) return undefined; a.push(uid); return st; });
 }
 let botNameCache = process.env.BOT_USERNAME || '';
 async function botName(s) {
@@ -473,7 +491,7 @@ async function botName(s) {
 
 /* ---------- Заказы ---------- */
 const getOrder = (s, id) => getJ(s, `order:${id}`);
-const HIDE = ['note', 'notif', 'priority', 'tags', 'budget', 'paid', 'deadline', 'source', 'ref_by', 'first_reply_at', 'unread_admin', 'ref_credited', 'tasks', 'time_log', 'time_total', 'sla_alert', 'sla_msg', 'review_asked', 'promo_released', 'log', 'wheel_granted'];
+const HIDE = ['dlr', 'note', 'notif', 'priority', 'tags', 'budget', 'paid', 'deadline', 'source', 'ref_by', 'first_reply_at', 'unread_admin', 'ref_credited', 'tasks', 'time_log', 'time_total', 'sla_alert', 'sla_msg', 'review_asked', 'promo_released', 'log', 'wheel_granted'];
 const pub = (o, staff) => { // служебные поля — только команде
   if (staff || !o) return o;
   const r = { ...o }; HIDE.forEach(k => delete r[k]);
@@ -483,31 +501,50 @@ const pub = (o, staff) => { // служебные поля — только ко
   if (r.pay) r.pay = { ...paySnap(r.pay), requested_at: r.pay.requested_at, msg_id: r.pay.msg_id };
   return r;
 };
-const paySnap = p => ({ amount: p.amount, ...(p.base_amount ? { base_amount: p.base_amount, discount_pct: p.discount_pct, promo_code: p.promo_code || '' } : {}), bank: p.bank, phone: p.phone, holder: p.holder, note: p.note || '', status: p.status, paid_at: p.paid_at || null });
-const discTxt = p => p.base_amount ? ` (${fmtSum(p.base_amount)} − ${p.discount_pct}%${p.promo_code ? ', ' + p.promo_code : ''})` : '';
-const fmtSum = n => { const [i, f] = (Math.round(Number(n) * 100) / 100).toFixed(2).split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0') + (f === '00' ? '' : ',' + f) + '\u00A0₽'; };
-const payText = p => `Ваш заказ завершён. Сумма к оплате: ${fmtSum(p.amount)}${discTxt(p)}. Перевод на ${p.bank}, номер телефона ${p.phone} (${p.holder})${p.note ? '. ' + p.note : ''}`;
-const payVars = (o, p) => ({ id: o.id, sum: fmtSum(p.amount) + esc(discTxt(p)), sum0: fmtSum(p.amount), bank: esc(p.bank), phone: esc(p.phone), holder: esc(p.holder), note: p.note ? '\n\n💬 ' + esc(p.note) : '' });
+const paySnap = p => ({ amount: p.amount, currency: p.currency || 'RUB', ...(p.base_amount ? { base_amount: p.base_amount, discount_pct: p.discount_pct, promo_code: p.promo_code || '' } : {}), bank: p.bank, phone: p.phone, holder: p.holder, note: p.note || '', status: p.status, paid_at: p.paid_at || null });
+const discTxt = p => p.base_amount ? ` (${fmtSum(p.base_amount, p.currency)} − ${p.discount_pct}%${p.promo_code ? ', ' + p.promo_code : ''})` : '';
+const CURS = { RUB: '₽', AMD: '֏', USD: '$', EUR: '€' }; // валюта счёта: выбирается при выставлении суммы
+const fmtSum = (n, c = 'RUB') => { const [i, f] = (Math.round(Number(n) * 100) / 100).toFixed(2).split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0') + (f === '00' ? '' : ',' + f) + '\u00A0' + (CURS[c] || '₽'); };
+const payText = p => `Ваш заказ завершён. Сумма к оплате: ${fmtSum(p.amount, p.currency)}${discTxt(p)}. Перевод на ${p.bank}, номер телефона ${p.phone} (${p.holder})${p.note ? '. ' + p.note : ''}`;
+const payVars = (o, p) => ({ id: o.id, sum: fmtSum(p.amount, p.currency) + esc(discTxt(p)), sum0: fmtSum(p.amount, p.currency), bank: esc(p.bank), phone: esc(p.phone), holder: esc(p.holder), note: p.note ? '\n\n💬 ' + esc(p.note) : '' });
 async function putSysMsg(s, o, sys, text, extra = {}) { // системное сообщение в чате (не от собеседника)
-  const id = Date.now() * 10 + crypto.randomInt(10), msg = { id, order_id: o.id, sender_type: 'SYSTEM', sender_name: 'MAISONAX', sys, text, created_at: Date.now(), ...extra };
-  await putJ(s, mkey(o.id, id), msg); return msg;
+  return putNew(s, id => mkey(o.id, id), id => ({ id, order_id: o.id, sender_type: 'SYSTEM', sender_name: 'MAISONAX', sys, text, created_at: Date.now(), ...extra }));
 }
 async function updPayMsg(s, o, patch) { // карточку оплаты можно менять «на месте»: клиент увидит обновление без перезагрузки
   if (!o.pay?.msg_id) return;
-  const key = mkey(o.id, o.pay.msg_id), m = await getJ(s, key); if (!m) return;
-  Object.assign(m, patch); await putJ(s, key, m);
-  const mk = `mod:${o.id}`, mods = (await getJ(s, mk)) || [];
-  mods.push({ id: m.id, at: Date.now(), pay: m.pay, edited_at: m.edited_at || null }); await putJ(s, mk, mods.slice(-40));
+  const m = await upd(s, mkey(o.id, o.pay.msg_id), cur => cur ? Object.assign(cur, patch) : undefined); if (!m) return;
+  await pushMod(s, o.id, { id: m.id, at: Date.now(), pay: m.pay, edited_at: m.edited_at || null });
 }
 async function notifyPay(s, o, key, extra = {}) { // Telegram + колокольчик клиенту
   const l = (await getUser(s, o.user_id))?.lang || 'ru', v = o.pay ? payVars(o, o.pay) : { id: o.id };
   await send(o.user_id, tr(l, key, v), chatKb(o.id, l), o.pay || key === 'pay_ok' ? { blocks: payBlocks(o, l, key) } : {});
   await pushNt(s, o.user_id, { type: 'pay', order: o.id, text: tr(l, key === 'pay_ok' ? 'ntn_paid' : 'ntn_pay', { id: o.id, sum: v.sum0 || '' }), ...extra });
 }
-async function patchOrder(s, id, fn) { const o = await getOrder(s, id); if (!o) return null; fn(o); await putJ(s, `order:${id}`, o); return o; }
+// Атомарно: при одновременной правке (сообщение клиента + смена статуса) ни одно изменение не теряется. fn может вызываться повторно со свежими данными.
+const patchOrder = async (s, id, fn) => { const r = await casUpdate(s, `order:${id}`, cur => { if (!cur) return { result: null }; fn(cur); return { write: cur, result: cur }; }); if (r) await ordTouch(s); return r; };
+const pushMod = (s, oid, mod) => upd(s, `mod:${oid}`, a => [...(a || []), mod].slice(-40)); // правки/реакции/удаления — для «живого» обновления чата
+// Список всех заказов кэшируется в памяти тёплого экземпляра функции и перечитывается, только когда меняется ver:orders
+// (его обновляет каждая запись заказа). Экран команды опрашивает список каждые 20 с — без кэша это чтение всех заказов.
+let ordCache = { v: null, list: null };
+const ordTouch = s => putJ(s, 'ver:orders', newId()).catch(e => console.error('ver:orders', e.message));
 async function listOrders(s) {
+  let v = await getJ(s, 'ver:orders');
+  if (v && ordCache.v === v) return structuredClone(ordCache.list);
+  if (!v) { v = newId(); await putJ(s, 'ver:orders', v); }
   const { blobs } = await s.list({ prefix: 'order:' });
-  return (await Promise.all(blobs.map(b => getJ(s, b.key)))).filter(Boolean).sort((a, b) => b.id - a.id);
+  const list = (await Promise.all(blobs.map(b => getJ(s, b.key)))).filter(Boolean).sort((a, b) => b.id - a.id);
+  ordCache = { v, list }; return structuredClone(list);
+}
+// Заказы клиента: индекс uord:<uid> вместо перебора всех заказов (быстро при сотнях заказов).
+// bf — индекс собран из существующих заказов; новые заказы добавляются сразу, до сборки тоже (сборка объединяет).
+const uordAdd = (s, uid, id) => uid ? upd(s, `uord:${uid}`, c => ({ bf: c?.bf || 0, ids: [...new Set([...(c?.ids || []), Number(id)])].slice(-500) })).catch(e => console.error('uord', e.message)) : null;
+async function userOrders(s, uid) {
+  let ix = await getJ(s, `uord:${uid}`);
+  if (!ix?.bf) {
+    const found = (await listOrders(s)).filter(o => o.user_id === uid).map(o => o.id);
+    ix = await upd(s, `uord:${uid}`, c => ({ bf: Date.now(), ids: [...new Set([...found, ...(c?.ids || [])])].slice(-500) }));
+  }
+  return (await Promise.all(ix.ids.map(id => getOrder(s, id)))).filter(o => o && o.user_id === uid).sort((a, b) => b.id - a.id);
 }
 async function createOrder(s, data) {
   let seq = (await getJ(s, 'seq')) ?? 1000;
@@ -518,8 +555,28 @@ async function createOrder(s, data) {
     const r = await s.set(`order:${seq}`, JSON.stringify(o), { onlyIfNew: true });
     if (r?.modified === false) continue;
     await putJ(s, 'seq', seq);
+    await Promise.all([uordAdd(s, o.user_id, o.id), ordTouch(s)]);
     return o;
   }
+}
+// Подтвердить / снять оплату (из приложения или кнопкой в боте после «Я оплатил»)
+async function setPaid(s, o, paid, actor) {
+  if ((o.pay.status === 'paid') === paid) return o;
+  const now = Date.now();
+  const fresh = await patchOrder(s, o.id, x => {
+    x.pay.status = paid ? 'paid' : 'unpaid';
+    if (paid) { x.pay.paid_at = now; x.pay.paid_by = actor.name; x.paid = x.pay.amount; }
+    else { delete x.pay.paid_at; delete x.pay.paid_by; if (x.paid === x.pay.amount) x.paid = null; }
+  });
+  await updPayMsg(s, fresh, { pay: paySnap(fresh.pay) });
+  if (paid) {
+    await putSysMsg(s, fresh, 'paid', 'Оплата получена. Спасибо!');
+    await patchOrder(s, o.id, x => { x.unread_client = true; (x.notif ||= {}).client = now; x.last = { at: now, from: 'SYSTEM', text: fmtSum(x.pay.amount, x.pay.currency) }; });
+  }
+  await bump(s, `ver:${o.id}`);
+  if (paid) await notifyPay(s, fresh, 'pay_ok');
+  await audit(s, actor, 'pay', o.id, ad(paid ? 'ppaid' : 'punpaid'));
+  return fresh;
 }
 const logEv = (x, e) => { (x.log ||= []).push({ at: Date.now(), ...e }); if (x.log.length > 40) x.log.splice(0, x.log.length - 40); };
 async function setStatus(s, id, status, reason = '', actor = null, quiet = false) {
@@ -539,8 +596,7 @@ async function setStatus(s, id, status, reason = '', actor = null, quiet = false
   if (actor) await audit(s, actor, 'status', o.id, ad('st', status, reason || ''));
   if (status === 'COMPLETED' && o.ref_by && !o.ref_credited) {
     await patchOrder(s, o.id, x => { x.ref_credited = true; });
-    const rs = (await getJ(s, `refstat:${o.ref_by}`)) || { invited: 0, completed: 0 };
-    rs.completed++; await putJ(s, `refstat:${o.ref_by}`, rs);
+    await upd(s, `refstat:${o.ref_by}`, rs => ({ invited: 0, ...rs, completed: (rs?.completed || 0) + 1 }));
     const rl = (await getUser(s, o.ref_by))?.lang;
     const cfg = await getCfg(s);
     if (cfg.ref_reward_pct > 0) { const code = await mkPromo(s, { percent: cfg.ref_reward_pct, title: 'ref', owner_uid: o.ref_by, kind: 'ref_reward' }); await send(o.ref_by, tr(rl, 'ref_reward', { code, pct: cfg.ref_reward_pct })); }
@@ -566,11 +622,12 @@ const mkey = (oid, id) => `msg:${oid}:${String(id).padStart(16, '0')}`;
 async function staffTargets(s, o) { const team = await getTeam(s); return o?.assignee?.id ? [o.assignee.id] : writers(team); }
 async function addMsg(s, o, actor, text, { file, internal, reply, silent } = {}) {
   const staff = actor.staff, side = staff ? 'admin' : 'client', other = staff ? 'client' : 'admin', flag = 'unread_' + other;
-  const id = Date.now() * 10 + crypto.randomInt(10);
-  const msg = { id, order_id: o.id, sender_type: staff ? 'ADMIN' : 'CLIENT', sender_name: actor.name, text, created_at: Date.now() };
-  if (staff) msg.sender_id = actor.uid;
-  if (file) msg.file = file; if (internal) msg.internal = true; if (reply) msg.reply = reply;
-  await putJ(s, mkey(o.id, id), msg);
+  const msg = await putNew(s, id => mkey(o.id, id), id => {
+    const m = { id, order_id: o.id, sender_type: staff ? 'ADMIN' : 'CLIENT', sender_name: actor.name, text, created_at: Date.now() };
+    if (staff) m.sender_id = actor.uid;
+    if (file) m.file = file; if (internal) m.internal = true; if (reply) m.reply = reply;
+    return m;
+  });
   let notify = false;
   const fresh = await patchOrder(s, o.id, x => {
     const now = Date.now(); x['read_' + side + '_at'] = now;
@@ -655,7 +712,7 @@ async function onMessage(s, m) {
       if (bd && !bd.used && Date.now() - bd.at < 7 * 86400000) {
         const o = await patchOrder(s, bd.order, x => { if (!x.user_id) { x.user_id = tu.id; x.username = x.username || tu.username || null; } });
         if (o && o.user_id === tu.id) {
-          bd.used = true; await putJ(s, bk, bd);
+          bd.used = true; await putJ(s, bk, bd); await uordAdd(s, tu.id, o.id);
           if (o.news_consent) await touchUser(s, tu, { sub: true });
           for (const uid of writers(await getTeam(s))) { const wl = await ulang(s, uid); await send(uid, ts(wl, 'bound', { id: o.id }), adminKb(o, wl), { blocks: [rp(ts(wl, 'bound', { id: o.id })), ...orderBlocks(o, wl)] }); }
           await send(id, tr(l, 'order_ok', { id: o.id }), chatKb(o.id, l), { blocks: okBlocks(o, l), nokb: true });
@@ -675,7 +732,7 @@ async function onMessage(s, m) {
       const all = await listOrders(s);
       return send(id, ts(l, 'os', { n: all.length, w: all.filter(o => o.status === 'NEW').length, u: all.filter(o => o.unread_admin).length }), { inline_keyboard: [[appBtn(ts(l, 'open_orders'), 'orders')]] });
     }
-    const mine = (await listOrders(s)).filter(o => o.user_id === tu.id).slice(0, 5);
+    const mine = (await userOrders(s, tu.id)).slice(0, 5);
     if (!mine.length) return send(id, tr(l, 'orders_none'), { inline_keyboard: [[appBtn(tr(l, 'new_btn'), 'new', 'success')]] });
     return send(id, `${tr(l, 'orders_title')}\n\n${mine.map(o => `<b>#${o.id}</b> · ${esc(o.service_type)} — ${tr(l, 'lbl_' + o.status)}${o.unread_client ? ' 💬' : ''}`).join('\n')}`,
       { inline_keyboard: [...mine.map(o => [appBtn(`#${o.id} · ${tr(l, 'lbl_' + o.status).slice(3)}`, `order=${o.id}`)]), [appBtn(tr(l, 'orders_all'), 'orders')]] }, { blocks: ordersBlocks(mine, l) });
@@ -962,7 +1019,7 @@ const handle = async (req) => {
   }
   if (path === '/notifications') {
     const k = `nt:${tu.id}`, a = (await getJ(s, k)) || [];
-    if (req.method === 'POST') { a.forEach(x => { x.read = true; }); await putJ(s, k, a); return json({ ok: true }); }
+    if (req.method === 'POST') { if (a.some(x => !x.read)) await upd(s, k, c => (c || []).map(x => ({ ...x, read: true }))); return json({ ok: true }); }
     return json({ list: a, unread: a.filter(x => !x.read).length });
   }
   if (path === '/team') {
@@ -1137,8 +1194,8 @@ const handle = async (req) => {
       const text = clip(body.text, 1000); if (!text) return json({ error: 'empty' }, 400);
       const cid = clip(body.cid, 40);
       if (cid) { const ex = await getJ(s, `cid:team:${cid}`); if (ex) { const old = await getJ(s, ex.key); if (old) return json(old); } }
-      const id = Date.now() * 10 + crypto.randomInt(10), key = `tm:${String(id).padStart(16, '0')}`, msg = { id, uid: tu.id, name: actor.name, text, at: Date.now() };
-      await putJ(s, key, msg); if (cid) await putJ(s, `cid:team:${cid}`, { key });
+      const tkey = id => `tm:${String(id).padStart(16, '0')}`, msg = await putNew(s, tkey, id => ({ id, uid: tu.id, name: actor.name, text, at: Date.now() }));
+      if (cid) await putJ(s, `cid:team:${cid}`, { key: tkey(msg.id) });
       await bump(s, 'ver:team');
       await notifyMentions(s, actor, text, wl => ({ inline_keyboard: [[appBtn(ts(wl, 'btn_tchat'), 'tchat')]] }), { k: 'w_team' });
       return json(msg);
@@ -1152,9 +1209,9 @@ const handle = async (req) => {
   if (path === '/search') {
     const q = clip(url.searchParams.get('q'), 60).toLowerCase();
     if (q.length < 2) return json([]);
-    const allowed = staff ? null : new Set((await listOrders(s)).filter(o => o.user_id === tu.id).map(o => o.id));
-    const { blobs } = await s.list({ prefix: 'msg:' });
-    const keys = blobs.map(b => b.key).filter(k => !allowed || allowed.has(Number(k.split(':')[1]))).sort((a, b) => Number(b.split(':')[2]) - Number(a.split(':')[2])).slice(0, 400);
+    const blobs = staff ? (await s.list({ prefix: 'msg:' })).blobs // клиенту — только ключи его заказов, без перебора всей переписки
+      : (await Promise.all((await userOrders(s, tu.id)).map(o => s.list({ prefix: `msg:${o.id}:` })))).flatMap(r => r.blobs);
+    const keys = blobs.map(b => b.key).sort((a, b) => Number(b.split(':')[2]) - Number(a.split(':')[2])).slice(0, 400);
     const hits = [];
     for (const m of await Promise.all(keys.map(k => getJ(s, k)))) if (m && (staff || !m.internal) && (m.text || '').toLowerCase().includes(q)) hits.push({ order_id: m.order_id, id: m.id, text: m.text.slice(0, 90), at: m.created_at });
     return json(hits.slice(0, 30));
@@ -1163,8 +1220,8 @@ const handle = async (req) => {
   if (path === '/orders' && req.method === 'POST') {
     const name = clip(body.name, 80), phone = clip(body.phone, 30), service_type = clip(body.service_type, 80), description = clip(body.description, 2000);
     const via = VIA.includes(body.contact_via) ? body.contact_via : 'telegram', time = TIMES.includes(body.contact_time) ? body.contact_time : 'any';
-    if (!name || !/^\+?[\d\s()\-]{6,20}$/.test(phone) || !service_type || !description) return json({ error: 'invalid_fields' }, 400);
-    const mine = (await listOrders(s)).filter(o => o.user_id === tu.id);
+    if (!name || !/^\+?[\d\s()\-]{6,20}$/.test(phone) || phone.replace(/\D/g, '').length < 7 || !service_type || !description) return json({ error: 'invalid_fields' }, 400);
+    const mine = await userOrders(s, tu.id);
     if (!staff && mine.filter(o => Date.now() - o.created_at < 600000).length >= 3) return json({ error: 'rate_limit' }, 429);
     const [u] = await touchUser(s, tu, typeof body.sub === 'boolean' ? { sub: body.sub } : {});
     let promo = null; const pcode = clip(body.promo, 24).toUpperCase();
@@ -1187,7 +1244,7 @@ const handle = async (req) => {
     await send(tu.id, tr(u.lang, 'order_ok', { id: o.id }), chatKb(o.id, u.lang), { blocks: okBlocks(o, u.lang), nokb: true });
     return json(pub(o, staff));
   }
-  if (path === '/orders/my') return json((await listOrders(s)).filter(o => o.user_id === tu.id).map(o => pub(o, false)));
+  if (path === '/orders/my') return json((await userOrders(s, tu.id)).map(o => pub(o, false)));
   if (path === '/orders/admin') return staff ? json(await listOrders(s)) : deny();
 
   if (path === '/orders/bulk' && req.method === 'POST') {
@@ -1227,7 +1284,8 @@ const handle = async (req) => {
     const key = `avatar:${uid}`, c = await s.getWithMetadata(key, { type: 'arrayBuffer' }).catch(() => null);
     const fresh = c && Date.now() - (c.metadata?.at || 0) < (c.metadata?.none ? 3600e3 : 6 * 3600e3);
     const img = d => new Response(d.data, { headers: { 'Content-Type': d.metadata.type || 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
-    if (fresh) return c.metadata.none ? json({ error: 'no_avatar' }, 404) : img(c);
+    const none = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'private, max-age=3600' } }); // фото нет/скрыто: 204 вместо 404 — без красных ошибок в консоли, клиент рисует букву
+    if (fresh) return c.metadata.none ? none() : img(c);
     try {
       const ph = await tg('getUserProfilePhotos', { user_id: uid, limit: 1 });
       const sizes = ph.result?.photos?.[0];
@@ -1241,7 +1299,7 @@ const handle = async (req) => {
       return img({ data: buf, metadata: { type } });
     } catch {
       await s.set(key, new ArrayBuffer(1), { metadata: { none: true, at: Date.now() } }).catch(() => {});
-      return json({ error: 'no_avatar' }, 404);
+      return none();
     }
   }
 
@@ -1294,7 +1352,7 @@ const handle = async (req) => {
     if (!write) return deny();
     if (req.method === 'GET') {
       const cfg = await getCfg(s);
-      return json({ pay: o.pay || null, promo: o.promo || null, status: o.status, budget: o.budget ?? null, defaults: { bank: cfg.pay_bank, phone: cfg.pay_phone, holder: cfg.pay_holder } });
+      return json({ pay: o.pay || null, promo: o.promo || null, status: o.status, budget: o.budget ?? null, defaults: { bank: cfg.pay_bank, phone: cfg.pay_phone, holder: cfg.pay_holder, currency: (await getUser(s, o.user_id))?.lang === 'hy' ? 'AMD' : 'RUB' } });
     }
     if (req.method === 'POST') { // завершить заказ + выставить сумму (или изменить уже выставленную)
       const base = num(body.amount); // сумма, которую ввёл менеджер (до скидки)
@@ -1304,50 +1362,35 @@ const handle = async (req) => {
       if (!(amount > 0)) return json({ error: 'bad_amount' }, 400);
       const cfg = await getCfg(s), bank = clip(body.bank, 40) || cfg.pay_bank, phone = clip(body.phone, 30) || cfg.pay_phone, holder = clip(body.holder, 40) || cfg.pay_holder, note = clip(body.note, 300);
       if (!/^[+\d\s()\-]{5,30}$/.test(phone)) return json({ error: 'bad_phone' }, 400);
-      const prev = o.pay, now = Date.now(), pay = { amount, ...(useP ? { base_amount: base, discount_pct: pct, promo_code: o.promo.code } : {}), bank, phone, holder, note, status: prev?.status || 'unpaid', requested_at: prev?.requested_at || now, requested_by: prev?.requested_by || actor.name, msg_id: prev?.msg_id };
+      const currency = CURS[body.currency] ? body.currency : o.pay?.currency || ((await getUser(s, o.user_id))?.lang === 'hy' ? 'AMD' : 'RUB');
+      const prev = o.pay, now = Date.now(), pay = { amount, currency, ...(useP ? { base_amount: base, discount_pct: pct, promo_code: o.promo.code } : {}), bank, phone, holder, note, status: prev?.status || 'unpaid', requested_at: prev?.requested_at || now, requested_by: prev?.requested_by || actor.name, msg_id: prev?.msg_id };
       if (!prev) {
         if (o.status !== 'COMPLETED') await setStatus(s, o.id, 'COMPLETED', '', actor, true); // уведомление клиенту будет одно — с реквизитами
         const msg = await putSysMsg(s, o, 'pay', payText(pay), { pay: paySnap(pay) });
         pay.msg_id = msg.id;
-        const fresh = await patchOrder(s, o.id, x => { x.pay = pay; x.budget = amount; x.unread_client = true; (x.notif ||= {}).client = now; x.last = { at: now, from: 'SYSTEM', text: '💳 ' + fmtSum(amount) }; });
+        const fresh = await patchOrder(s, o.id, x => { x.pay = pay; x.budget = amount; x.unread_client = true; (x.notif ||= {}).client = now; x.last = { at: now, from: 'SYSTEM', text: '💳 ' + fmtSum(amount, currency) }; });
         await bump(s, `ver:${o.id}`);
         await notifyPay(s, fresh, 'pay_req');
-        await audit(s, actor, 'pay', o.id, ad('pdone', fmtSum(amount)));
+        await audit(s, actor, 'pay', o.id, ad('pdone', fmtSum(amount, currency)));
         return json({ ok: true, pay: fresh.pay, msg });
       }
-      const same = prev.amount === amount && prev.base_amount === pay.base_amount && prev.discount_pct === pay.discount_pct && prev.bank === bank && prev.phone === phone && prev.holder === holder && (prev.note || '') === note;
+      const same = (prev.currency || 'RUB') === currency && prev.amount === amount && prev.base_amount === pay.base_amount && prev.discount_pct === pay.discount_pct && prev.bank === bank && prev.phone === phone && prev.holder === holder && (prev.note || '') === note;
       if (same) return json({ ok: true, pay: prev });
-      if (prev.status === 'paid' && prev.amount !== amount) { pay.status = 'unpaid'; } // сумма изменилась — прежняя оплата не считается
+      if (prev.status === 'paid' && (prev.amount !== amount || (prev.currency || 'RUB') !== currency)) { pay.status = 'unpaid'; } // сумма изменилась — прежняя оплата не считается
       const fresh = await patchOrder(s, o.id, x => {
         x.pay = { ...pay }; x.budget = amount;
         if (pay.status === 'unpaid') { if (x.paid === prev.amount) x.paid = null; }
-        x.unread_client = true; (x.notif ||= {}).client = now; x.last = { at: now, from: 'SYSTEM', text: '✏️ ' + fmtSum(amount) };
+        x.unread_client = true; (x.notif ||= {}).client = now; x.last = { at: now, from: 'SYSTEM', text: '✏️ ' + fmtSum(amount, currency) };
       });
       await updPayMsg(s, fresh, { pay: paySnap(fresh.pay), text: payText(fresh.pay), edited_at: now });
       await bump(s, `ver:${o.id}`);
       await notifyPay(s, fresh, 'pay_upd');
-      await audit(s, actor, 'pay', o.id, ad('pedit', fmtSum(amount), bank, phone));
+      await audit(s, actor, 'pay', o.id, ad('pedit', fmtSum(amount, currency), bank, phone));
       return json({ ok: true, pay: fresh.pay });
     }
     if (req.method === 'PATCH') { // подтвердить / снять отметку об оплате
       if (!o.pay) return json({ error: 'no_pay' }, 404);
-      const paid = !!body.paid;
-      if ((o.pay.status === 'paid') === paid) return json({ ok: true, pay: o.pay });
-      const now = Date.now();
-      const fresh = await patchOrder(s, o.id, x => {
-        x.pay.status = paid ? 'paid' : 'unpaid';
-        if (paid) { x.pay.paid_at = now; x.pay.paid_by = actor.name; x.paid = x.pay.amount; }
-        else { delete x.pay.paid_at; delete x.pay.paid_by; if (x.paid === x.pay.amount) x.paid = null; }
-      });
-      await updPayMsg(s, fresh, { pay: paySnap(fresh.pay) });
-      if (paid) {
-        await putSysMsg(s, fresh, 'paid', 'Оплата получена. Спасибо!');
-        await patchOrder(s, o.id, x => { x.unread_client = true; (x.notif ||= {}).client = now; x.last = { at: now, from: 'SYSTEM', text: fmtSum(x.pay.amount) }; });
-      }
-      await bump(s, `ver:${o.id}`);
-      if (paid) await notifyPay(s, fresh, 'pay_ok');
-      await audit(s, actor, 'pay', o.id, ad(paid ? 'ppaid' : 'punpaid'));
-      return json({ ok: true, pay: fresh.pay });
+      return json({ ok: true, pay: (await setPaid(s, o, !!body.paid, actor)).pay });
     }
   }
   if (m[2] === 'assign' && req.method === 'PATCH') {
@@ -1390,13 +1433,14 @@ const handle = async (req) => {
   }
   if (m[2] === 'react' && req.method === 'PATCH') {
     if (staff && !write) return deny();
-    const key = mkey(o.id, Number(rx[2])), msg = await getJ(s, key);
-    if (!msg || (msg.internal && !staff)) return json({ error: 'not_found' }, 404);
-    msg.reactions ||= {};
-    if (EMOJI.includes(body.emoji) && msg.reactions[tu.id] !== body.emoji) msg.reactions[tu.id] = body.emoji; else delete msg.reactions[tu.id];
-    await putJ(s, key, msg);
-    const mk = `mod:${o.id}`, mods = (await getJ(s, mk)) || [];
-    mods.push({ id: msg.id, at: Date.now(), reactions: msg.reactions }); await putJ(s, mk, mods.slice(-40)); await bump(s, `ver:${o.id}`);
+    const msg = await upd(s, mkey(o.id, Number(rx[2])), m => {
+      if (!m || m.deleted || (m.internal && !staff)) return undefined;
+      m.reactions ||= {};
+      if (EMOJI.includes(body.emoji) && m.reactions[tu.id] !== body.emoji) m.reactions[tu.id] = body.emoji; else delete m.reactions[tu.id];
+      return m;
+    });
+    if (!msg || msg.deleted || !msg.reactions || (msg.internal && !staff)) return json({ error: 'not_found' }, 404);
+    await pushMod(s, o.id, { id: msg.id, at: Date.now(), reactions: msg.reactions }); await bump(s, `ver:${o.id}`);
     return json({ ok: true, reactions: msg.reactions });
   }
 
@@ -1440,7 +1484,7 @@ const handle = async (req) => {
     if (!mine) return deny();
     if (msg.deleted) return json({ error: 'gone' }, 410);
     const lastTxt = x => x.text ? x.text.slice(0, 80) : '📎 ' + (x.file?.name || 'file'), oldLast = lastTxt(msg), now = Date.now();
-    const pushMod = async mod => { const mk = `mod:${o.id}`, mods = (await getJ(s, mk)) || []; mods.push({ id: msg.id, at: now, ...mod }); await putJ(s, mk, mods.slice(-40)); };
+    const pushMod1 = mod => pushMod(s, o.id, { id: msg.id, at: now, ...mod });
     if (req.method === 'PATCH') {
       if (now - msg.created_at > 48 * 3600 * 1000) return json({ error: 'too_old' }, 403);
       const text = clip(body.text, 2000);
@@ -1451,7 +1495,7 @@ const handle = async (req) => {
         if (!msg.internal && x.last && x.last.from === msg.sender_type && x.last.text === oldLast) x.last = { ...x.last, text: lastTxt(msg) };
         if (x.pinned?.id === msg.id) x.pinned = { ...x.pinned, text: (msg.text || msg.file?.name || '').slice(0, 100) };
       });
-      await pushMod({ text: msg.text, edited_at: now }); await bump(s, `ver:${o.id}`);
+      await pushMod1({ text: msg.text, edited_at: now }); await bump(s, `ver:${o.id}`);
       return json({ ok: true, text: msg.text, edited_at: now });
     }
     if (msg.file?.id) await s.delete(`file:${msg.file.id}`).catch(() => {});
@@ -1460,7 +1504,7 @@ const handle = async (req) => {
       if (!msg.internal && x.last && x.last.from === msg.sender_type && x.last.text === oldLast) x.last = { ...x.last, text: '🗑' };
       if (x.pinned?.id === msg.id) delete x.pinned;
     });
-    await pushMod({ deleted: true }); await bump(s, `ver:${o.id}`);
+    await pushMod1({ deleted: true }); await bump(s, `ver:${o.id}`);
     return json({ ok: true });
   }
 
@@ -1529,7 +1573,7 @@ export async function runCron(now = Date.now()) {
       if (orders.some(o => o.user_id === u.id && o.created_at > u.form_at)) continue;
       const fu = await getJ(s, `usr:${u.id}`); // свежая запись: не затираем то, что человек успел изменить, и не шлём дубль при параллельном запуске
       if (!fu || fu.form_at !== u.form_at || fu.aband_for === fu.form_at) continue;
-      await putJ(s, `usr:${u.id}`, { ...fu, aband_for: fu.form_at });
+      if (!(await patchUser(s, u.id, x => { if (x.aband_for === x.form_at) return false; x.aband_for = x.form_at; }))) continue;
       n++; out.aband++;
       await send(u.id, tr(fu.lang, 'aband'), { inline_keyboard: [[appBtn(tr(fu.lang, 'new_btn'), 'new', 'success')]] });
     }
@@ -1556,7 +1600,7 @@ export async function runCron(now = Date.now()) {
         if (n >= 30 || !u.sub || (h.langs && !h.langs.includes(u.lang)) || u.hol?.[`${yr}-${h.md}`]) continue;
         const fu = await getJ(s, `usr:${u.id}`); // свежая запись: если человек успел отписаться или уже получил поздравление — пропускаем
         if (!fu || !fu.sub || fu.hol?.[`${yr}-${h.md}`]) continue;
-        await putJ(s, `usr:${u.id}`, { ...fu, hol: { ...(fu.hol || {}), [`${yr}-${h.md}`]: 1 } });
+        if (!(await patchUser(s, u.id, x => { if (!x.sub || x.hol?.[`${yr}-${h.md}`]) return false; x.hol = { ...(x.hol || {}), [`${yr}-${h.md}`]: 1 }; }))) continue;
         n++; out.holiday++;
         const gt = tr(fu.lang, h.k), hint = tr(fu.lang, 'unsub_hint'), gm = gt.match(/^(.+?[!.։])\s+([\s\S]+)$/); // «С Новым годом!» — заголовок, остальное — абзац
         await send(u.id, `${gt}\n\n${hint}`, undefined, { blocks: [{ type: 'heading', text: gm ? gm[1] : gt, size: 2 }, ...(gm ? [rp(gm[2])] : []), rp(ri(hint))] });
@@ -1575,7 +1619,7 @@ export async function runCron(now = Date.now()) {
       const fu = await getJ(s, `usr:${u.id}`); if (!fu || !fu.sub || fu.hol?.[key]) continue;
       const g = await getJ(s, `holg:${h.id}:${yr}:${u.id}`), pr = g ? await getJ(s, `promo:${g.code}`) : null;
       if (g && pr && promoState(pr, u.id) !== 'ok') continue; // код уже использован или недействителен — напоминать не о чем
-      await putJ(s, `usr:${u.id}`, { ...fu, hol: { ...(fu.hol || {}), [key]: 1 } });
+      if (!(await patchUser(s, u.id, x => { if (!x.sub || x.hol?.[key]) return false; x.hol = { ...(x.hol || {}), [key]: 1 }; }))) continue;
       const m = holPush(h, l, kind, g); n++; out.holpush++;
       await send(u.id, m.text, m.kb, { blocks: m.blocks });
     }
@@ -1603,10 +1647,23 @@ export async function runCron(now = Date.now()) {
       }
     }
   }
+  { // дедлайны: за день, в день сдачи и при просрочке — назначенному менеджеру и владельцу
+    out.deadline = 0; const lt = new Date(now + TZ * 3600000), today = lt.toISOString().slice(0, 10), hr = lt.getUTCHours(); let n = 0;
+    if (hr >= 9 && hr < 21) for (const o of orders) {
+      if (late() || n >= 15) break;
+      if (!o.deadline || ['COMPLETED', 'REJECTED'].includes(o.status)) continue;
+      const dd = Math.round((Date.parse(o.deadline + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5), k = dd === 1 ? 'd1' : dd === 0 ? 'd0' : dd < 0 ? 'late' : null;
+      if (!k || o.dlr?.[k]) continue;
+      let mine = false; await patchOrder(s, o.id, x => { mine = !x.dlr?.[k]; if (mine) x.dlr = { ...(x.dlr || {}), [k]: now }; }); if (!mine) continue;
+      n++; out.deadline++;
+      for (const uid of new Set([ADMIN_ID, ...(o.assignee?.id ? [o.assignee.id] : [])])) { const wl = await ulang(s, uid); await send(uid, ts(wl, 'dl_' + k, { id: o.id, n: esc(o.name), d: o.deadline.split('-').reverse().join('.') }), chatKb(o.id, wl)); await pushNt(s, uid, { type: 'sla', order: o.id, text: ts(wl, 'nt_dl_' + k, { id: o.id }) }); }
+    }
+  }
   try { out.support = await SP.cron(s, now); } catch (e) { console.error('support cron', e); }
   return out;
 }
 
+const errSent = new Map();
 export default async (req) => {
   try {
     let r = await handle(req);
@@ -1620,7 +1677,12 @@ export default async (req) => {
       r = new Response(r.body, { status: 200, headers: h });
     }
     return r;
-  } catch (e) { console.error(e); await send(ADMIN_ID, ts(await ulang(store(), ADMIN_ID).catch(() => 'ru'), 'srv_err') + esc(e.message)); return json({ error: 'server' }, 500); }
+  } catch (e) {
+    console.error(e);
+    const k = String(e?.message || e).slice(0, 120), now = Date.now(); // одна и та же ошибка — не чаще раза в 10 минут, чтобы не засыпать владельца
+    if (!(now - (errSent.get(k) || 0) < 600000)) { errSent.set(k, now); if (errSent.size > 50) errSent.delete(errSent.keys().next().value); await send(ADMIN_ID, ts(await ulang(store(), ADMIN_ID).catch(() => 'ru'), 'srv_err') + esc(k) + `\n<code>${esc(new URL(req.url).pathname)}</code>`).catch(() => {}); }
+    return json({ error: 'server' }, 500);
+  }
 };
 
 export const config = { path: '/api/*' };

@@ -377,9 +377,12 @@ export function createSupport(D) {
     return !!t && Number(t.client?.uid) === Number(uid);
   }
   async function addMsg(s, tid, m) {
-    const id = Date.now() * 10 + crypto.randomInt(10);
-    const rec = { id, tid, ts: Date.now(), ...m };
-    await putJ(s, K.m(tid, id), rec);
+    let id = Date.now() * 10 + crypto.randomInt(10), rec = null;
+    for (let i = 0; i < 20 && !rec; i++, id++) { // два сообщения в одну миллисекунду не затирают друг друга
+      const r = { id, tid, ts: Date.now(), ...m }, w = await s.set(K.m(tid, id), JSON.stringify(r), { onlyIfNew: true });
+      if (w?.modified !== false) rec = r;
+    }
+    if (!rec) throw new Error('id_conflict');
     await bumpV(s, tid);
     return rec;
   }

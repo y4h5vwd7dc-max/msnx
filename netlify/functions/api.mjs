@@ -607,7 +607,7 @@ async function setStatus(s, id, status, reason = '', actor = null, quiet = false
   if (status === 'COMPLETED' && !o.wheel_granted) { // за завершённый заказ — бонусное вращение колеса
     await patchOrder(s, o.id, x => { x.wheel_granted = true; });
     const cf = await getCfg(s);
-    if (cf.wheel_on) { await grantSpin(s, o.user_id, 1).catch(() => {}); await pushNt(s, o.user_id, { type: 'wheel', text: tr((await getUser(s, o.user_id))?.lang, 'ntn_wheel') }); }
+    if (cf.wheel_on && o.user_id) { await grantSpin(s, o.user_id, 1).catch(() => {}); await pushNt(s, o.user_id, { type: 'wheel', text: tr((await getUser(s, o.user_id))?.lang, 'ntn_wheel') }); }
   }
   if (o.promo) { // отклонённый заказ возвращает промокод; если его вернули в работу — код снова занят
     if (status === 'REJECTED' && !o.promo_released) { await patchOrder(s, o.id, x => { x.promo_released = true; }); await adjustPromo(s, o.promo.code, o.user_id, -1); }
@@ -826,7 +826,7 @@ async function wheelUpdate(s, uid, fn) {
   }
   throw new Error('wheel_busy');
 }
-const grantSpin = (s, uid, n = 1) => !uid ? null : wheelUpdate(s, uid, w => ({ w: { ...w, extra: Math.min(20, (w.extra || 0) + n) } }));
+const grantSpin = (s, uid, n = 1) => !uid ? Promise.resolve(null) : wheelUpdate(s, uid, w => ({ w: { ...w, extra: Math.min(20, (w.extra || 0) + n) } }));
 function wheelView(w, cfg, now) {
   const cd = cfg.wheel_days * 86400000, can = !w.last || now - w.last >= cd, alive = !!w.last && now - w.last <= cd * 2, streak = alive ? w.streak : 0;
   return { on: !!cfg.wheel_on, prizes: WHEEL.map(wheelPub), can, next: can ? null : w.last + cd, extra: w.extra || 0, streak, cycle: streak % 4, gold: can && alive && streak % 4 === 3, days: cfg.wheel_days, valid: cfg.wheel_valid, spins: w.spins || 0, hist: (w.hist || []).slice(0, 6), now };

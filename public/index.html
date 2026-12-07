@@ -287,7 +287,7 @@ body.kb .nab{display:none}
 .toasts .tst .tx b{display:block;font-size:.9rem}.toasts .tst .tx small{display:block;color:var(--muted);font-size:.74rem;margin-top:1px}
 .toasts .tst .tm{height:3px;box-shadow:0 0 10px currentColor}
 /* v12: VIP-рамка, статус-путь, пустое состояние */
-.card.order.vipc:not(.urgent):not(.high){border-color:rgba(255,216,77,.75);background:linear-gradient(135deg,rgba(255,216,77,.13),rgba(255,255,255,.02) 55%,rgba(255,216,77,.07));box-shadow:0 0 0 1px rgba(255,216,77,.28),0 0 30px rgba(255,216,77,.2);overflow:hidden}
+.card.order.vipc:not(.urgent):not(.high){border-color:rgba(255,216,77,.75);background:linear-gradient(135deg,rgba(255,216,77,.13),rgba(255,255,255,.02) 55%,rgba(255,216,77,.07)),var(--c-card);box-shadow:0 0 0 1px rgba(255,216,77,.28),0 0 30px rgba(255,216,77,.2);overflow:hidden} /* золотой отлив поверх сплошного фона карточки: сетка фона не просвечивает */
 .crown{display:inline-flex;vertical-align:middle;margin-right:5px;color:#ffd84d;filter:drop-shadow(0 0 6px rgba(255,216,77,.8))}
 .path{flex:none;padding:12px 8px 8px;border-radius:18px;border:1px solid var(--line);background:rgba(var(--a1),.05)}
 .path .tr{position:relative;display:flex;justify-content:space-between}
@@ -1431,8 +1431,8 @@ label,.msec,.sheet label:not(.sw),.info dt,.kpi span,.pc-top small,.pc-sum small
 /* приоритеты: срочно — роза, высокий — фиолет, VIP — золото-перламутр */
 .pinhdr{font-weight:800;letter-spacing:.1em;font-size:.66rem;color:var(--hot)}
 .pinhdr.H{color:rgb(var(--a3))}.pinhdr.N{color:rgb(var(--a1))}
-.card.order.urgent{border-color:rgba(255,111,154,.5);background:linear-gradient(135deg,rgba(255,111,154,.11),rgba(var(--a3),.04) 55%,rgba(255,255,255,.02))!important}
-.card.order.high{border-color:rgba(var(--a3),.5);background:linear-gradient(135deg,rgba(var(--a3),.12),rgba(var(--a2),.04) 55%,rgba(255,255,255,.02))!important}
+.card.order.urgent{border-color:rgba(255,111,154,.5);background:linear-gradient(135deg,rgba(255,111,154,.11),rgba(var(--a3),.04) 55%,rgba(255,255,255,.02)),var(--c-card)!important}
+.card.order.high{border-color:rgba(var(--a3),.5);background:linear-gradient(135deg,rgba(var(--a3),.12),rgba(var(--a2),.04) 55%,rgba(255,255,255,.02)),var(--c-card)!important}
 .pr-u{color:var(--hot)!important}.pr-h{color:rgb(var(--a3))!important}
 .tag{font-weight:700;letter-spacing:.02em;border-color:var(--g-line);background:rgba(255,255,255,.03)}
 .tag.vip{color:#ffe08a;font-weight:800;letter-spacing:.08em;border-color:rgba(255,216,106,.55);background:linear-gradient(135deg,rgba(255,216,106,.14),rgba(var(--a3),.08))}
@@ -1895,6 +1895,8 @@ main.fx-in>*:nth-child(2){animation-delay:.04s}main.fx-in>*:nth-child(3){animati
 /* ===== 3.7: выбор валюты счёта ===== */
 .seg4{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}
 .seg4 button{padding:.5rem .2rem;font-size:.78rem}
+/* счётчик «Мои обращения» — спокойная пилюля, как «Взять номер из Telegram» */
+.sp-banner .n.c{background:rgba(255,255,255,.04)!important;color:var(--soft2)!important;border:1px solid rgba(var(--a2),.28)!important;font-weight:700;box-shadow:none!important}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="icGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset=".55" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c3)"/></linearGradient></defs></svg>
@@ -1989,9 +1991,9 @@ for (const l of ['ru', 'en', 'hy']) Object.assign(D[l], D8[l]);
 Object.assign(D.ru, { tk_wheel: 'Приз колеса удачи', tk_hol: 'Праздничный подарок', tk_promo: 'Промокод', tk_copy: 'Копировать' });
 Object.assign(D.en, { tk_wheel: 'Wheel of Fortune prize', tk_hol: 'Holiday gift', tk_promo: 'Promo code', tk_copy: 'Copy' });
 Object.assign(D.hy, { tk_wheel: 'Բախտի անիվի մրցանակ', tk_hol: 'Տոնական նվեր', tk_promo: 'Պրոմոկոդ', tk_copy: 'Պատճենել' });
-Object.assign(D.ru, { cur_l: 'Валюта' });
-Object.assign(D.en, { cur_l: 'Currency' });
-Object.assign(D.hy, { cur_l: 'Արժույթ' });
+Object.assign(D.ru, { st_free: 'Без оплаты', cur_l: 'Валюта' });
+Object.assign(D.en, { st_free: 'No payment', cur_l: 'Currency' });
+Object.assign(D.hy, { st_free: 'Առանց վճարման', cur_l: 'Արժույթ' });
 Object.assign(D.ru, { mgr_by: 'Ведёт: {n}', ok_t: 'Заявка отправлена!', ok_p: 'Мы уже получили заявку №{id}. Менеджер свяжется с вами в ближайшее время — следите за чатом заказа.', ok_chat: 'Открыть чат', ok_list: 'К моим заказам' });
 Object.assign(D.en, { mgr_by: 'Manager: {n}', ok_t: 'Request sent!', ok_p: 'We have received request #{id}. A manager will contact you soon — keep an eye on the order chat.', ok_chat: 'Open chat', ok_list: 'My orders' });
 Object.assign(D.hy, { mgr_by: 'Մենեջեր՝ {n}', ok_t: 'Հայտն ուղարկված է։', ok_p: 'Մենք ստացել ենք №{id} հայտը։ Մենեջերը շուտով կկապվի ձեզ հետ՝ հետևեք պատվերի չաթին։', ok_chat: 'Բացել չաթը', ok_list: 'Իմ պատվերները' });
@@ -2823,7 +2825,7 @@ async function renderList() {
   const prio = o => o.priority === 'urgent' ? ' ' + ic('fire', 's pr-u') : o.priority === 'high' ? ' ' + ic('arrowup', 's pr-h') : '';
   const isU = o => o.priority === 'urgent' && !done(o), isH = o => o.priority === 'high' && !done(o), grp = o => isU(o) ? 'U' : isH(o) ? 'H' : unread(o) ? 'N' : '', tier = o => isU(o) ? 2 : isH(o) ? 1 : 0;
   const isV = o => staff && (o.tags || []).some(x => x.trim().toLowerCase() === 'vip'), CROWN = '<span class="crown"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>';
-  const stIx = o => o.pay?.status === 'paid' ? 4 : o.status === 'COMPLETED' ? 2 : o.status === 'IN_PROGRESS' ? 1 : 0;
+  const stIx = o => o.pay?.status === 'paid' || (o.status === 'COMPLETED' && !o.pay) ? 4 : o.status === 'COMPLETED' ? 2 : o.status === 'IN_PROGRESS' ? 1 : 0;
   const mini = o => { if (o.status === 'REJECTED') return ''; const ix = stIx(o); return `<span class="mprog${ix === 4 ? ' full' : ''}" aria-hidden="true">${[0, 1, 2, 3].map(k => `<i class="${k < ix ? 'on' : k === ix ? 'now' : ''}"></i>${k < 3 ? `<u class="${k < ix - 1 ? 'on' : ''}"></u>` : ''}`).join('')}</span>`; };
   const dl = ts => { const d = new Date(ts), n = new Date(), z = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((z(n) - z(d)) / 864e5); return k <= 0 ? 'd_today' : k === 1 ? 'd_yest' : k < 7 ? 'd_week' : 'd_old'; };
   const exBlock = o => `<div class="ex" data-ex="${o.id}"><div><small>${t('x043')}</small><b>${esc(o.phone || '—')}</b></div><div><small>TELEGRAM</small><b>${o.username ? '@' + esc(o.username) : '—'}</b></div><div><small>${t('x044')}</small><b>${o.budget ? ruble(o.budget) : '—'}</b></div><div><small>${t('x045')}</small><b>${time(o.created_at)}</b></div><div class="exa"><span role="button" data-x="call">${t('x046')}</span><span role="button" data-x="prof">${t('x047')}</span><span role="button" class="p" data-x="chat">${t('x048')}</span></div></div>`;
@@ -3076,7 +3078,7 @@ async function openOrder(id) {
     const rv = !staff && r.status === 'COMPLETED', hid = ls.get('rvx' + id) === '1', sg = JSON.stringify([L, r.status, r.reject_reason, r.review, r.pinned, rv, hid, r.pay && [r.pay.status, r.pay.amount, r.pay.msg_id]]); if (sg === bsig) return; bsig = sg;
     const stars = n => `<span class="stv">${ic('star','s fill').repeat(n)}${ic('star','s').repeat(5 - n)}</span>`; let h = '';
     if (r.status === 'REJECTED' && r.reject_reason) h += `<div class="reason"><b>${t('d_reason')}</b>${esc(r.reject_reason)}</div>`;
-    if (r.status !== 'REJECTED') { const paid = r.pay?.status === 'paid', ix = paid ? 4 : r.status === 'COMPLETED' ? 2 : r.status === 'IN_PROGRESS' ? 1 : 0; h += `<div class="path"><div class="tr"><i class="fill" style="--p:${Math.min(ix, 3)}"></i>${[['st_acc', 'check'], ['st_work', 'play'], ['st_done', 'okc'], ['st_paid', 'coin']].map(([k, i], n) => `<div class="s ${n < ix ? 'ok' : n === ix ? 'now' : ''}"><div class="d">${ic(i)}</div>${t(k)}</div>`).join('')}</div></div>`; }
+    if (r.status !== 'REJECTED') { const paid = r.pay?.status === 'paid', free = r.status === 'COMPLETED' && !r.pay, ix = paid || free ? 4 : r.status === 'COMPLETED' ? 2 : r.status === 'IN_PROGRESS' ? 1 : 0; h += `<div class="path"><div class="tr"><i class="fill" style="--p:${Math.min(ix, 3)}"></i>${[['st_acc', 'check'], ['st_work', 'play'], ['st_done', 'okc'], free ? ['st_free', 'okc'] : ['st_paid', 'coin']].map(([k, i], n) => `<div class="s ${n < ix ? 'ok' : n === ix ? 'now' : ''}"><div class="d">${ic(i)}</div>${t(k)}</div>`).join('')}</div></div>`; }
     const rvx = `<button type="button" class="rvx" data-rvx aria-label="close">${ic('close')}</button>`;
     if (rv) h += r.review ? (hid ? '' : `<div class="reason ok rv">${rvx}<b>${t('r_yours')}</b>${stars(r.review.rating)}${r.review.text ? '<br>' + esc(r.review.text) : ''}</div>`)
       : `<div class="card rvf2" data-r="0"><div class="rvtop"><div class="rvfc">${rvFace(0)}</div><div><b>${t('r_title')}</b><div class="rvcap">&nbsp;</div></div></div><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" aria-label="${n}">${ic('star')}</button>`).join('')}</div><div class="rvchs">${[1, 2, 3, 4].map(n => `<button type="button" class="rvch" data-chip="${n}">${t('rt' + n)}</button>`).join('')}</div><textarea id="rv-t" maxlength="480" placeholder="${esc(t('r_ph'))}" style="min-height:60px"></textarea><button class="btn small" id="rv-send" style="margin-top:8px" disabled>${t('r_send')}</button></div>`;
